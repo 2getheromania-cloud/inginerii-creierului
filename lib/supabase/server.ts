@@ -1,12 +1,18 @@
 import { createServerClient, type CookieMethodsServer } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 
+// Next.js 15+ makes cookies() async. @supabase/ssr accepts async cookie
+// methods, so we await inside them and createClient() stays synchronous
+// for every existing caller.
 function cookieMethods(): CookieMethodsServer {
-  const cookieStore = cookies()
   return {
-    getAll() { return cookieStore.getAll() },
-    setAll(cookiesToSet) {
+    async getAll() {
+      const cookieStore = await cookies()
+      return cookieStore.getAll()
+    },
+    async setAll(cookiesToSet) {
       try {
+        const cookieStore = await cookies()
         cookiesToSet.forEach(({ name, value, options }) =>
           cookieStore.set(name, value, options)
         )

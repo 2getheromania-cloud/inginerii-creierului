@@ -17,11 +17,12 @@ import { stilFise } from '@/lib/fise/stil'
 
 export const dynamic = 'force-dynamic'
 
-export default async function PaginaFisa({
-  params,
-}: {
-  params: { slug: string }
-}) {
+export default async function PaginaFisa(
+  props: {
+    params: Promise<{ slug: string }>
+  }
+) {
+  const params = await props.params;
   const fisa = getFisa(params.slug)
   if (!fisa) notFound()
 

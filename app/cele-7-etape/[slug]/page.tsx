@@ -20,11 +20,12 @@ import Lectii from './Lectii'
 
 export const dynamic = 'force-dynamic'
 
-export default async function PaginaModul({
-  params,
-}: {
-  params: { slug: string }
-}) {
+export default async function PaginaModul(
+  props: {
+    params: Promise<{ slug: string }>
+  }
+) {
+  const params = await props.params;
   const supabase = createClient()
   const {
     data: { user },

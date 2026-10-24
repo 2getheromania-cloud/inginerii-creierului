@@ -27,7 +27,8 @@ const GENERAL_KEYS = [
   'Gestionarea stresului',
 ] as const
 
-export default async function AdminCursantPage({ params }: { params: { id: string } }) {
+export default async function AdminCursantPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/')

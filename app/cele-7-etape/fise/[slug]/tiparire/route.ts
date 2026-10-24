@@ -12,10 +12,8 @@ import { stilFise } from '@/lib/fise/stil'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: { slug: string } }
-) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const fisa = getFisa(params.slug)
   if (!fisa) return new NextResponse('Not found', { status: 404 })
 
@@ -68,5 +66,5 @@ ${fisa.corp}
 function escapeHtml(s: string) {
   return s.replace(/[&<>"]/g, c =>
     c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&quot;'
-  )
+  );
 }

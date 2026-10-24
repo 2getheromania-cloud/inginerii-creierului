@@ -15,7 +15,7 @@ export default async function SessionDebugPage() {
   const profile = await getOrCreateProfile(user.id, user.email!)
   if (!profile || profile.role !== 'admin') redirect('/dashboard')
 
-  const cookieStore = cookies()
+  const cookieStore = await cookies()
   const allNames = cookieStore.getAll().map(c => c.name).sort()
   const supabaseNames = allNames.filter(n => n.startsWith('sb-') || n.includes('supabase'))
 
