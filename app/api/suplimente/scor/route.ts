@@ -26,7 +26,9 @@ type ImageType = (typeof IMAGE_TYPES)[number]
 interface Body { q?: unknown; ptext?: unknown; image?: { data?: unknown; type?: unknown } }
 
 function buildPrompt(q: string, isUrl: boolean, ptext: string, hasImage: boolean): string {
-  return `Ești evaluator de calitate pentru suplimente alimentare. ${isUrl
+  return `Ești evaluator de calitate pentru suplimente alimentare. ${!q
+    ? 'Utilizatorul a lipit doar textul paginii de vânzare. Identifică din el produsul și producătorul, apoi caută pe web ce lipsește.'
+    : isUrl
     ? `Utilizatorul a dat linkul paginii produsului: ${q}. Deschide-l cu web_fetch și citește descrierea, ingredientele și certificările.`
     : `Produsul căutat: "${q}".`}
 Caută pe web informațiile care lipsesc: site-ul producătorului (certificate de analiză, testare, fabrică, GMP), bazele de date ale organismelor de certificare (NSF, USP, Informed Sport/Choice etc.) și eventuale avertismente sau retrageri ale autorităților (FDA, ANSVSA). Fă cel mult câteva căutări țintite.
@@ -57,8 +59,9 @@ export async function POST(req: NextRequest) {
   let body: Body
   try { body = await req.json() } catch { return NextResponse.json({ error: 'bad_request' }, { status: 400 }) }
   const q = typeof body.q === 'string' ? body.q.trim().slice(0, 500) : ''
-  if (!q) return NextResponse.json({ error: 'bad_request' }, { status: 400 })
   const ptext = typeof body.ptext === 'string' ? body.ptext.trim().slice(0, 12000) : ''
+  // Se poate căuta după nume, după link sau doar după textul lipit de pe pagina de vânzare.
+  if (!q && ptext.length < 40) return NextResponse.json({ error: 'bad_request' }, { status: 400 })
   const isUrl = /^https?:\/\//i.test(q)
 
   let image: { data: string; type: ImageType } | null = null
@@ -115,7 +118,7 @@ export async function POST(req: NextRequest) {
     const incredere = ['ridicată', 'medie', 'scăzută'].includes(String(raw.incredere)) ? String(raw.incredere) : 'necunoscută'
     return NextResponse.json({
       identificat: raw.identificat !== false,
-      produs: String(raw.produs ?? q).slice(0, 160),
+      produs: String(raw.produs ?? (q || 'Produs fără nume')).slice(0, 160),
       producator: String(raw.producator ?? '').slice(0, 120),
       bifate,
       motive,
