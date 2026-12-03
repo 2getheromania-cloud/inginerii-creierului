@@ -254,6 +254,12 @@ export async function POST(req: Request) {
     if (event.type === 'checkout.session.completed') {
       const session = event.data.object as Stripe.Checkout.Session
 
+      // Abonamentul Pro al Cântarului suplimentelor are webhook propriu (webhook-suplimente).
+      // Ieșim înainte de orice, ca să nu plece emailul cu cartea.
+      if (session.metadata?.produs === 'cantarul-suplimentelor') {
+        return NextResponse.json({ received: true, ignored: 'cantarul-suplimentelor' })
+      }
+
       if (session.payment_status === 'paid') {
         const email = session.customer_details?.email
         const name = session.customer_details?.name ?? ''
