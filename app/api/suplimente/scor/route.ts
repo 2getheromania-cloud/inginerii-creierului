@@ -1,6 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { NextResponse, type NextRequest } from 'next/server'
 import { CRITERII, CRITERII_IDS } from '@/lib/suplimente/criterii'
+import { createClient } from '@/lib/supabase/server'
+import { abonamentul, cheiGratuit, cheiePro, contor, estePro, GRATUIT_PE_LUNA, GRATUIT_PE_ZI_TOTAL, ipDin, LIMITA_ZILNICA } from '@/lib/suplimente/pro'
 
 // Căutarea cu web search + web fetch poate dura peste un minut.
 export const maxDuration = 180
@@ -8,10 +10,10 @@ export const dynamic = 'force-dynamic'
 
 const client = new Anthropic() // citește ANTHROPIC_API_KEY din variabilele de mediu Vercel
 
-// Limită simplă pe IP, în memoria instanței: oprește abuzul evident până la conturi + Stripe.
+// Limită pe abonat, în memoria instanței: frână de rezervă pe lângă numărătoarea zilnică din baza de date.
 const hits = new Map<string, number[]>()
 const WINDOW_MS = 60 * 60 * 1000
-const MAX_PER_WINDOW = 10
+const MAX_PER_WINDOW = 15
 function limited(ip: string): boolean {
   const now = Date.now()
   const list = (hits.get(ip) ?? []).filter(t => now - t < WINDOW_MS)
@@ -58,9 +60,6 @@ export async function POST(req: NextRequest) {
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json({ error: 'not_configured' }, { status: 503 })
   }
-  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'anon'
-  if (limited(ip)) return NextResponse.json({ error: 'rate_limited' }, { status: 429 })
-
   let body: Body
   try { body = await req.json() } catch { return NextResponse.json({ error: 'bad_request' }, { status: 400 }) }
   const q = typeof body.q === 'string' ? body.q.trim().slice(0, 500) : ''
@@ -73,6 +72,50 @@ export async function POST(req: NextRequest) {
   if (body.image && typeof body.image.data === 'string' && IMAGE_TYPES.includes(body.image.type as ImageType)) {
     if (body.image.data.length > 6_000_000) return NextResponse.json({ error: 'image_too_large' }, { status: 413 })
     image = { data: body.image.data, type: body.image.type as ImageType }
+  }
+
+  // Cine are Pro caută nelimitat (cu un plafon zilnic de siguranță).
+  // Fără Pro: căutarea automată e oprită (planul gratuit e bifare manuală). Doar dacă
+  // SUPLIMENTE_GRATUIT_PE_LUNA > 0, se dau atâtea căutări pe lună, numărate pe server după
+  // amprenta IP-ului, plus un plafon zilnic pe tot site-ul.
+  let userId: string | undefined
+  try { userId = (await createClient().auth.getUser()).data.user?.id } catch {}
+  const pro = userId ? estePro(await abonamentul(userId)) : false
+  const ip = ipDin(req.headers)
+  if (limited(userId ?? ip)) return NextResponse.json({ error: 'rate_limited' }, { status: 429 })
+
+  let ramase: number | null = null
+  let restituie: () => Promise<unknown> = async () => {}
+  try {
+    if (pro && userId) {
+      const k = cheiePro(userId)
+      if (await contor(k) > LIMITA_ZILNICA) { await contor(k, -1); return NextResponse.json({ error: 'daily_limit' }, { status: 429 }) }
+      restituie = () => contor(k, -1)
+    } else if (GRATUIT_PE_LUNA === 0) {
+      return NextResponse.json({ error: 'pro_required' }, { status: 402 })
+    } else {
+      const k = cheiGratuit(ip)
+      const n = await contor(k.luna)
+      if (n > GRATUIT_PE_LUNA) {
+        await contor(k.luna, -1)
+        return NextResponse.json({ error: 'free_limit', ramase: 0 }, { status: 402 })
+      }
+      if (await contor(k.zi) > GRATUIT_PE_ZI_TOTAL) {
+        await contor(k.zi, -1); await contor(k.luna, -1)
+        return NextResponse.json({ error: 'busy' }, { status: 503 })
+      }
+      ramase = GRATUIT_PE_LUNA - n
+      restituie = async () => { await contor(k.luna, -1); await contor(k.zi, -1) }
+    }
+  } catch (err) {
+    // Fără contor nu pornim căutarea: altfel costul n-ar mai avea frână.
+    console.error('[suplimente/scor] contorul nu răspunde:', err)
+    return NextResponse.json({ error: 'not_configured' }, { status: 503 })
+  }
+  // O căutare eșuată nu se socotește.
+  const esec = async (error: string, status: number) => {
+    try { await restituie() } catch {}
+    return NextResponse.json({ error }, { status })
   }
 
   const content: Anthropic.Beta.BetaContentBlockParam[] = []
@@ -103,8 +146,8 @@ export async function POST(req: NextRequest) {
       final = res
       break
     }
-    if (!final) return NextResponse.json({ error: 'timeout' }, { status: 504 })
-    if (final.stop_reason === 'refusal') return NextResponse.json({ error: 'refused' }, { status: 422 })
+    if (!final) return esec('timeout', 504)
+    if (final.stop_reason === 'refusal') return esec('refused', 422)
 
     const text = final.content
       .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === 'text')
@@ -129,15 +172,17 @@ export async function POST(req: NextRequest) {
       motive,
       rezumat: String(raw.rezumat ?? '').slice(0, 700),
       incredere,
+      pro,
+      ramase,
     })
   } catch (err) {
-    if (err instanceof Anthropic.RateLimitError) return NextResponse.json({ error: 'rate_limited' }, { status: 429 })
-    if (err instanceof SyntaxError) return NextResponse.json({ error: 'invalid_json' }, { status: 502 })
+    if (err instanceof Anthropic.RateLimitError) return esec('rate_limited', 429)
+    if (err instanceof SyntaxError) return esec('invalid_json', 502)
     if (err instanceof Anthropic.APIError) {
       console.error('[suplimente/scor] API error', err.status, err.message)
-      return NextResponse.json({ error: 'upstream_error' }, { status: 502 })
+      return esec('upstream_error', 502)
     }
     console.error('[suplimente/scor] unexpected', err)
-    return NextResponse.json({ error: 'upstream_error' }, { status: 500 })
+    return esec('upstream_error', 500)
   }
 }
