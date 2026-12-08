@@ -18,7 +18,9 @@ export function admin(): SupabaseClient {
 
 export const PRODUS = 'cantarul-suplimentelor'
 export const ZILE_PROBA = 7
-export const LIMITA_ZILNICA = 10 // căutări automate pe zi pentru un abonat
+// Căutări automate incluse în Pro, pe lună calendaristică (decizia lui Alin, 8 dec 2026: 19 lei = 8 căutări).
+// O căutare costă ~0,48 $; 8 căutări acoperă cât rămâne din 19 lei după Stripe și TVA.
+export const PRO_PE_LUNA = Math.max(1, Number(process.env.SUPLIMENTE_PRO_PE_LUNA || 8))
 // Căutarea automată e doar în Pro (decizia lui Alin, 3 dec 2026). Planul gratuit e bifare manuală.
 // Planul gratuit are o căutare automată de probă pe lună (decizia lui Alin, 8 dec 2026).
 // Se poate schimba din Vercel cu SUPLIMENTE_GRATUIT_PE_LUNA; serverul le numără.
@@ -90,7 +92,7 @@ export function cheiGratuit(ip: string): { luna: string; zi: string } {
   return { luna: `gratuit:${h}:${z.slice(0, 7)}`, zi: `gratuit-zi:${z}` }
 }
 export function cheiePro(userId: string): string {
-  return `pro:${userId}:${ziRo()}`
+  return `pro:${userId}:${ziRo().slice(0, 7)}`
 }
 // Adaugă (sau scade, cu pas negativ) și întoarce valoarea nouă. Aruncă dacă baza nu răspunde.
 export async function contor(cheie: string, pas = 1): Promise<number> {
