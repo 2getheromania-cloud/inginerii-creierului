@@ -140,9 +140,9 @@ export async function POST(req: NextRequest) {
         // la preț întreg la fiecare pas al căutării, ci la ~5% din preț. Răspunsul e același.
         cache_control: { type: 'ephemeral' },
         tools: [
-          { type: 'web_search_20260209', name: 'web_search', max_uses: 5 },
-          // Paginile citite sunt cea mai mare parte din cost: limităm cât text intră din fiecare.
-          { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 4, max_content_tokens: 12000 },
+          { type: 'web_search_20260209', name: 'web_search', max_uses: 6 },
+          // Cu cache, paginile recitite costă puțin; lăsăm loc pentru pagina produsului, cele de calitate și verificarea retragerilor.
+          { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 6, max_content_tokens: 20000 },
         ],
         messages,
       })
