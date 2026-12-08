@@ -60,7 +60,9 @@ async function laPlata(session: Stripe.Checkout.Session) {
   const userId = await gasesteSauCreeaza(email)
   const sub = await stripeSuplimente().subscriptions.retrieve(subId)
   await salveaza(userId, email, sub)
-  await trimiteLinkDeIntrare(email)
+  // Linkul de intrare doar pentru cine a plătit fără să fie logat. Cine era deja în cont
+  // (client_reference_id pus la checkout) e intrat și nu trebuie să primească un cod pe email.
+  if (!session.client_reference_id) await trimiteLinkDeIntrare(email)
 }
 
 async function laSchimbare(sub: Stripe.Subscription) {

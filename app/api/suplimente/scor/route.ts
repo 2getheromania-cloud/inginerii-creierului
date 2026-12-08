@@ -8,7 +8,13 @@ import { abonamentul, cheiGratuit, cheiePro, contor, estePro, GRATUIT_PE_LUNA, G
 export const maxDuration = 180
 export const dynamic = 'force-dynamic'
 
-const client = new Anthropic() // citește ANTHROPIC_API_KEY din variabilele de mediu Vercel
+// Citește ANTHROPIC_API_KEY din variabilele de mediu Vercel. La erori trecătoare (API supraîncărcat,
+// conexiune căzută, 5xx) SDK-ul reîncearcă singur de 2 ori, cu pauză între încercări.
+const client = new Anthropic({ maxRetries: 2 })
+
+// Vercel oprește funcția la maxDuration. Ne oprim noi înainte, ca să putem da căutarea înapoi
+// și să trimitem un mesaj clar, în loc de o eroare fără explicație.
+const TERMEN_MS = 165_000
 
 // Limită pe abonat, în memoria instanței: frână de rezervă pe lângă numărătoarea zilnică din baza de date.
 const hits = new Map<string, number[]>()
@@ -50,11 +56,26 @@ La final răspunde DOAR cu un obiect JSON, în română, de forma:
 Dacă nu identifici produsul, pune "identificat": false, "bifate": [] și explică în "rezumat".`
 }
 
-function extractJson(text: string): unknown {
+function extractJson(text: string): Record<string, unknown> | null {
   const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/)
   const src = fence ? fence[1] : text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)
-  return JSON.parse(src)
+  try {
+    const v = JSON.parse(src)
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null
+  } catch {
+    return null
+  }
 }
+
+function textDin(msg: Anthropic.Beta.BetaMessage): string {
+  return msg.content
+    .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === 'text')
+    .map(b => b.text)
+    .join('\n')
+}
+
+const CERERE_JSON =
+  'Oprește căutarea. Pe baza a ce ai găsit deja, răspunde acum doar cu obiectul JSON cerut, complet, fără alt text înainte sau după.'
 
 export async function POST(req: NextRequest) {
   if (!process.env.ANTHROPIC_API_KEY) {
@@ -125,10 +146,12 @@ export async function POST(req: NextRequest) {
   content.push({ type: 'text', text: buildPrompt(q, isUrl, ptext, !!image) })
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content }]
 
-  try {
-    let final: Anthropic.Beta.BetaMessage | null = null
-    for (let i = 0; i < 4; i++) {
-      const res = await client.beta.messages.create({
+  const pornit = Date.now()
+  const cheama = (msgs: Anthropic.Beta.BetaMessageParam[]) => {
+    const ramas = TERMEN_MS - (Date.now() - pornit)
+    if (ramas < 8_000) throw new Anthropic.APIConnectionTimeoutError()
+    return client.beta.messages.create(
+      {
         // Sonnet 5.5 costă jumătate din Opus 5.5; se poate schimba din Vercel cu SUPLIMENTE_MODEL.
         model: process.env.SUPLIMENTE_MODEL || 'claude-sonnet-5-5',
         // Dacă modelul refuză din motive de siguranță, API-ul reîncearcă pe un model de rezervă.
@@ -144,25 +167,42 @@ export async function POST(req: NextRequest) {
           // Cu cache, paginile recitite costă puțin; lăsăm loc pentru pagina produsului, cele de calitate și verificarea retragerilor.
           { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 6, max_content_tokens: 20000 },
         ],
-        messages,
-      })
+        messages: msgs,
+      },
+      { timeout: ramas },
+    )
+  }
+
+  try {
+    let final: Anthropic.Beta.BetaMessage | null = null
+    for (let i = 0; i < 5; i++) {
+      const res = await cheama(messages)
       // Jurnal de cost în Vercel: câți tokeni au intrat, câți au venit din cache.
       console.log('[suplimente/scor] usage', JSON.stringify(res.usage))
       if (res.stop_reason === 'pause_turn') {
         messages.push({ role: 'assistant', content: res.content })
+        // Dacă timpul se apropie de final, nu mai căutăm: cerem rezultatul cu ce s-a găsit.
+        if (Date.now() - pornit > TERMEN_MS - 60_000) break
         continue
       }
       final = res
       break
     }
-    if (!final) return esec('timeout', 504)
-    if (final.stop_reason === 'refusal') return esec('refused', 422)
+    if (final?.stop_reason === 'refusal') return esec('refused', 422)
 
-    const text = final.content
-      .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === 'text')
-      .map(b => b.text)
-      .join('\n')
-    const raw = extractJson(text) as Record<string, unknown>
+    let raw = final ? extractJson(textDin(final)) : null
+    if (!raw) {
+      // Răspuns neterminat sau fără JSON curat (ex. text în plus, oprit la limită, prea multe pagini).
+      // Nu pierdem căutarea: cerem doar JSON-ul, pe baza paginilor deja citite (din cache, ieftin).
+      console.warn('[suplimente/scor] reparăm răspunsul', final?.stop_reason ?? 'fara_final')
+      if (final) messages.push({ role: 'assistant', content: final.content })
+      messages.push({ role: 'user', content: CERERE_JSON })
+      const rep = await cheama(messages)
+      console.log('[suplimente/scor] usage', JSON.stringify(rep.usage))
+      if (rep.stop_reason === 'refusal') return esec('refused', 422)
+      raw = extractJson(textDin(rep))
+      if (!raw) return esec(final ? 'invalid_json' : 'timeout', final ? 502 : 504)
+    }
 
     // Curățăm răspunsul: doar ID-uri cunoscute, texte scurte.
     const bifate = Array.isArray(raw.bifate) ? raw.bifate.map(String).filter(id => CRITERII_IDS.has(id)) : []
@@ -186,7 +226,8 @@ export async function POST(req: NextRequest) {
     })
   } catch (err) {
     if (err instanceof Anthropic.RateLimitError) return esec('rate_limited', 429)
-    if (err instanceof SyntaxError) return esec('invalid_json', 502)
+    if (err instanceof Anthropic.APIConnectionTimeoutError) return esec('timeout', 504)
+    if (err instanceof Anthropic.APIUserAbortError) return esec('timeout', 504)
     if (err instanceof Anthropic.APIError) {
       console.error('[suplimente/scor] API error', err.status, err.message)
       return esec('upstream_error', 502)
