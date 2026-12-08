@@ -74,6 +74,27 @@ async function citestePagina(url: string): Promise<string> {
   }
 }
 
+// Adrese pe care serverul nu le deschide niciodată (rețea internă), ca unealta să nu poată fi folosită greșit.
+function adresaPublica(url: string): boolean {
+  try {
+    const u = new URL(url)
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return false
+    const h = u.hostname.toLowerCase()
+    return !(h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal') || /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|0\.|\[)/.test(h))
+  } catch {
+    return false
+  }
+}
+
+// Unealta noastră: Claude o cere când web_fetch e blocat de un site; o rulăm aici, pe server, ca un browser.
+const UNEALTA_CITIRE: Anthropic.Beta.BetaTool = {
+  name: 'citeste_pagina',
+  description:
+    'Citește o pagină web prin serverul Cântarului, ca un browser obișnuit. Folosește-o când web_fetch dă eroare, e blocat sau întoarce o pagină goală (des la magazine Shopify și la site-uri de producători). Întoarce textul paginii.',
+  input_schema: { type: 'object', properties: { url: { type: 'string', description: 'Adresa completă, cu https://' } }, required: ['url'] },
+}
+const MAX_CITIRI = 5
+
 function buildPrompt(q: string, isUrl: boolean, ptext: string, hasImage: boolean, citit = false): string {
   return `Ești evaluator de calitate pentru suplimente alimentare. ${!q
     ? 'Utilizatorul a lipit doar textul paginii de vânzare. Identifică din el produsul și producătorul, apoi caută pe web ce lipsește.'
@@ -81,7 +102,7 @@ function buildPrompt(q: string, isUrl: boolean, ptext: string, hasImage: boolean
     ? `Utilizatorul a dat linkul paginii produsului: ${q}. Deschide-l cu web_fetch și citește descrierea, ingredientele și certificările. Dacă pagina nu se deschide, e goală sau nu arată clar produsul, nu te opri: scoate numele produsului și brandul din adresă (cuvintele din link) și caută-le cu web_search, apoi continuă cu pașii de mai jos. Răspunde cu "identificat": false doar după ce ai încercat și căutarea pe web.`
     : `Produsul căutat: "${q}".`}
 Paginile magazinelor (farmacii online, Amazon, iHerb, revânzători) spun rar ceva despre calitate. De aceea, oricare ar fi sursa de pornire, ia pașii aceștia.
-Ai în total 8 căutări (web_search) și 8 deschideri de pagini (web_fetch). Împarte-le așa: cel mult 2 deschideri pentru magazin și pagina produsului, apoi rezervă CEL PUȚIN 3 deschideri pentru paginile de calitate ale brandului (pasul 2). Nu cheltui apeluri pe recenzii, bloguri, alte magazine sau a doua încercare a aceleiași pagini. Dacă o pagină nu se deschide, treci la următoarea.
+Ai în total 8 căutări (web_search) și 8 deschideri de pagini (web_fetch). Împarte-le așa: cel mult 2 deschideri pentru magazin și pagina produsului, apoi rezervă CEL PUȚIN 3 deschideri pentru paginile de calitate ale brandului (pasul 2). Nu cheltui apeluri pe recenzii, bloguri, alte magazine sau a doua încercare a aceleiași pagini. Dacă web_fetch dă eroare sau o pagină e goală ori blocată, încearc-o o dată cu citeste_pagina (aceeași adresă), apoi treci mai departe.
 1. Găsește site-ul OFICIAL al producătorului și deschide pagina produsului de acolo.
 2. Deschide ÎNTOTDEAUNA cel puțin o pagină generală a brandului despre calitate, chiar dacă pagina produsului pare completă sau spune că testele vin „în curând”. Ce declară brandul pentru toate produsele (fabrică cGMP, testare la terți pe fiecare lot, laborator) se aplică și acestui produs. Cea mai rapidă cale: o căutare de forma site:domeniul-brandului quality OR testing OR COA OR GMP, apoi deschide rezultatele. Caută pe site-ul producătorului paginile despre calitate: „quality", „testing", „certificate of analysis"/„COA", „lab results", „GMP", „about us"/„our story", „FAQ". Deschide-le cu web_fetch. Multe branduri pun acolo testarea pe loturi, laboratorul independent, fabrica și cine e fondatorul.
 3. Verifică în bazele de date ale certificatorilor (NSF, USP, Informed Sport/Choice etc.) doar dacă producătorul pomenește o certificare sau e un brand mare.
@@ -210,6 +231,7 @@ export async function POST(req: NextRequest) {
           { type: 'web_search_20260209', name: 'web_search', max_uses: 8 },
           // Cu cache, paginile recitite costă puțin; lăsăm loc pentru pagina produsului, cele de calitate și verificarea retragerilor.
           { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 8, max_content_tokens: 20000 },
+          UNEALTA_CITIRE,
         ],
         messages: msgs,
       },
@@ -221,14 +243,35 @@ export async function POST(req: NextRequest) {
 
   try {
     let final: Anthropic.Beta.BetaMessage | null = null
-    for (let i = 0; i < 5; i++) {
+    let citiri = 0
+    for (let i = 0; i < 10; i++) {
       const res = await cheama(messages)
       // Jurnal de cost în Vercel: câți tokeni au intrat, câți au venit din cache.
       console.log('[suplimente/scor] usage', JSON.stringify(res.usage))
+      // Dacă timpul se apropie de final, nu mai căutăm: cerem rezultatul cu ce s-a găsit.
+      const tarziu = Date.now() - pornit > TERMEN_MS - 60_000
       if (res.stop_reason === 'pause_turn') {
         messages.push({ role: 'assistant', content: res.content })
-        // Dacă timpul se apropie de final, nu mai căutăm: cerem rezultatul cu ce s-a găsit.
-        if (Date.now() - pornit > TERMEN_MS - 60_000) break
+        if (tarziu) break
+        continue
+      }
+      if (res.stop_reason === 'tool_use') {
+        messages.push({ role: 'assistant', content: res.content })
+        const cereri = res.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === 'tool_use')
+        const rezultate = await Promise.all(
+          cereri.map(async (b): Promise<Anthropic.Beta.BetaToolResultBlockParam> => {
+            const url = String((b.input as { url?: unknown })?.url ?? '')
+            let text: string
+            if (tarziu) text = 'Nu mai e timp de citit pagini. Răspunde cu ce ai găsit.'
+            else if (++citiri > MAX_CITIRI) text = 'Ai folosit toate citirile prin server. Continuă cu ce ai.'
+            else if (!adresaPublica(url)) text = 'Adresă invalidă.'
+            else text = (await citestePagina(url)) || 'Pagina nu s-a putut citi nici prin server.'
+            console.log('[suplimente/scor] citeste_pagina', url.slice(0, 120), text.length)
+            return { type: 'tool_result', tool_use_id: b.id, content: text }
+          }),
+        )
+        messages.push({ role: 'user', content: rezultate })
+        if (tarziu) break
         continue
       }
       final = res
@@ -242,7 +285,10 @@ export async function POST(req: NextRequest) {
       // Nu pierdem căutarea: cerem doar JSON-ul, pe baza paginilor deja citite (din cache, ieftin).
       console.warn('[suplimente/scor] reparăm răspunsul', final?.stop_reason ?? 'fara_final')
       if (final) messages.push({ role: 'assistant', content: final.content })
-      messages.push({ role: 'user', content: CERERE_JSON })
+      const ultim = messages[messages.length - 1]
+      // După rezultatele unei unelte, ultimul mesaj e deja al nostru: adăugăm cererea în el.
+      if (ultim?.role === 'user' && Array.isArray(ultim.content)) ultim.content.push({ type: 'text', text: CERERE_JSON })
+      else messages.push({ role: 'user', content: CERERE_JSON })
       const rep = await cheama(messages)
       console.log('[suplimente/scor] usage', JSON.stringify(rep.usage))
       if (rep.stop_reason === 'refusal') return esec('refused', 422)
