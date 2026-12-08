@@ -39,9 +39,10 @@ function buildPrompt(q: string, isUrl: boolean, ptext: string, hasImage: boolean
     : isUrl
     ? `Utilizatorul a dat linkul paginii produsului: ${q}. Deschide-l cu web_fetch și citește descrierea, ingredientele și certificările. Dacă pagina nu se deschide, e goală sau nu arată clar produsul, nu te opri: scoate numele produsului și brandul din adresă (cuvintele din link) și caută-le cu web_search, apoi continuă cu pașii de mai jos. Răspunde cu "identificat": false doar după ce ai încercat și căutarea pe web.`
     : `Produsul căutat: "${q}".`}
-Paginile magazinelor (farmacii online, Amazon, iHerb, revânzători) spun rar ceva despre calitate. De aceea, oricare ar fi sursa de pornire, ia pașii aceștia:
+Paginile magazinelor (farmacii online, Amazon, iHerb, revânzători) spun rar ceva despre calitate. De aceea, oricare ar fi sursa de pornire, ia pașii aceștia.
+Ai în total 8 căutări (web_search) și 8 deschideri de pagini (web_fetch). Împarte-le așa: cel mult 2 deschideri pentru magazin și pagina produsului, apoi rezervă CEL PUȚIN 3 deschideri pentru paginile de calitate ale brandului (pasul 2). Nu cheltui apeluri pe recenzii, bloguri, alte magazine sau a doua încercare a aceleiași pagini. Dacă o pagină nu se deschide, treci la următoarea.
 1. Găsește site-ul OFICIAL al producătorului și deschide pagina produsului de acolo.
-2. Deschide ÎNTOTDEAUNA cel puțin o pagină generală a brandului despre calitate, chiar dacă pagina produsului pare completă sau spune că testele vin „în curând”. Ce declară brandul pentru toate produsele (fabrică cGMP, testare la terți pe fiecare lot, laborator) se aplică și acestui produs. Caută pe site-ul producătorului paginile despre calitate: „quality", „testing", „certificate of analysis"/„COA", „lab results", „GMP", „about us"/„our story", „FAQ". Deschide-le cu web_fetch. Multe branduri pun acolo testarea pe loturi, laboratorul independent, fabrica și cine e fondatorul.
+2. Deschide ÎNTOTDEAUNA cel puțin o pagină generală a brandului despre calitate, chiar dacă pagina produsului pare completă sau spune că testele vin „în curând”. Ce declară brandul pentru toate produsele (fabrică cGMP, testare la terți pe fiecare lot, laborator) se aplică și acestui produs. Cea mai rapidă cale: o căutare de forma site:domeniul-brandului quality OR testing OR COA OR GMP, apoi deschide rezultatele. Caută pe site-ul producătorului paginile despre calitate: „quality", „testing", „certificate of analysis"/„COA", „lab results", „GMP", „about us"/„our story", „FAQ". Deschide-le cu web_fetch. Multe branduri pun acolo testarea pe loturi, laboratorul independent, fabrica și cine e fondatorul.
 3. Verifică în bazele de date ale certificatorilor (NSF, USP, Informed Sport/Choice etc.) doar dacă producătorul pomenește o certificare sau e un brand mare.
 4. Caută avertismente sau retrageri ale autorităților (FDA, ANSVSA) pentru brand.
 Afirmațiile producătorului despre propriul brand (GMP, testare pe fiecare lot, laborator independent, metale grele, fondator medic) contează ca dovadă pentru criteriile de fabricare, testare și inovație, chiar dacă nu sunt scrise pe pagina produsului. Spune în motiv că sursa e site-ul producătorului.
@@ -163,9 +164,9 @@ export async function POST(req: NextRequest) {
         // la preț întreg la fiecare pas al căutării, ci la ~5% din preț. Răspunsul e același.
         cache_control: { type: 'ephemeral' },
         tools: [
-          { type: 'web_search_20260209', name: 'web_search', max_uses: 6 },
+          { type: 'web_search_20260209', name: 'web_search', max_uses: 8 },
           // Cu cache, paginile recitite costă puțin; lăsăm loc pentru pagina produsului, cele de calitate și verificarea retragerilor.
-          { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 6, max_content_tokens: 20000 },
+          { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 8, max_content_tokens: 20000 },
         ],
         messages: msgs,
       },
