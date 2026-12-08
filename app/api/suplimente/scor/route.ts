@@ -127,15 +127,17 @@ export async function POST(req: NextRequest) {
     let final: Anthropic.Beta.BetaMessage | null = null
     for (let i = 0; i < 4; i++) {
       const res = await client.beta.messages.create({
-        model: 'claude-opus-5-5',
+        // Sonnet 5.5 costă jumătate din Opus 5.5; se poate schimba din Vercel cu SUPLIMENTE_MODEL.
+        model: process.env.SUPLIMENTE_MODEL || 'claude-sonnet-5-5',
         // Dacă modelul refuză din motive de siguranță, API-ul reîncearcă pe un model de rezervă.
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
         max_tokens: 16000,
         output_config: { effort: 'medium' },
         tools: [
-          { type: 'web_search_20260209', name: 'web_search', max_uses: 7 },
-          { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 6 },
+          { type: 'web_search_20260209', name: 'web_search', max_uses: 5 },
+          // Paginile citite sunt cea mai mare parte din cost: limităm cât text intră din fiecare.
+          { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 4, max_content_tokens: 12000 },
         ],
         messages,
       })
