@@ -96,6 +96,8 @@ const UNEALTA_CITIRE: Anthropic.Beta.BetaTool = {
   input_schema: { type: 'object', properties: { url: { type: 'string', description: 'Adresa completă, cu https://' } }, required: ['url'] },
 }
 const MAX_CITIRI = 5
+const CERERE_CAUTARE =
+  'Nu ai căutat destul: ai folosit web_search de mai puțin de 2 ori. Fă acum căutări pentru calitatea brandului (de exemplu: numele brandului + third party testing, NSF GMP, certificate of analysis, quality) și pentru certificări sau retrageri. Deschide paginile din rezultate și folosește și fragmentele din rezultate ca sursă. Apoi răspunde din nou, DOAR cu obiectul JSON cerut.'
 
 function buildPrompt(q: string, isUrl: boolean, ptext: string, nPoze: number, citit = false): string {
   return `Ești evaluator de calitate pentru suplimente alimentare. ${!q
@@ -104,7 +106,7 @@ function buildPrompt(q: string, isUrl: boolean, ptext: string, nPoze: number, ci
     ? `Utilizatorul a dat linkul paginii produsului: ${q}. Deschide-l cu web_fetch și citește descrierea, ingredientele și certificările. Dacă pagina nu se deschide, e goală sau nu arată clar produsul, nu te opri: scoate numele produsului și brandul din adresă (cuvintele din link) și caută-le cu web_search, apoi continuă cu pașii de mai jos. Răspunde cu "identificat": false doar după ce ai încercat și căutarea pe web.`
     : `Produsul căutat: "${q}".`}
 Paginile magazinelor (farmacii online, Amazon, iHerb, revânzători) spun rar ceva despre calitate. De aceea, oricare ar fi sursa de pornire, ia pașii aceștia.
-Ai în total 8 căutări (web_search) și 8 deschideri de pagini (web_fetch). Împarte-le așa: cel mult 2 deschideri pentru magazin și pagina produsului, apoi rezervă CEL PUȚIN 3 deschideri pentru paginile de calitate ale brandului (pasul 2). Nu cheltui apeluri pe recenzii, bloguri, alte magazine sau a doua încercare a aceleiași pagini. Dacă web_fetch dă eroare sau o pagină e goală ori blocată, încearc-o o dată cu citeste_pagina (aceeași adresă), apoi treci mai departe.
+Ai în total 8 căutări (web_search) și 8 deschideri de pagini (web_fetch). Împarte-le așa: cel mult 2 deschideri pentru magazin și pagina produsului, apoi rezervă CEL PUȚIN 3 deschideri pentru paginile de calitate ale brandului (pasul 2). Nu cheltui apeluri pe recenzii, bloguri, alte magazine sau a doua încercare a aceleiași pagini. Nu ghici adrese de pagini: găsește-le cu web_search și deschide doar adrese din rezultate sau din linkurile paginilor deja citite. Fă cel puțin 2 căutări web_search înainte de răspuns. Dacă web_fetch dă eroare sau o pagină e goală ori blocată, încearc-o o dată cu citeste_pagina (aceeași adresă), apoi treci mai departe. Fragmentele din rezultatele căutării, când vin de pe site-ul producătorului sau al certificatorului, contează și ele ca sursă.
 1. Găsește site-ul OFICIAL al producătorului și deschide pagina produsului de acolo.
 2. Deschide ÎNTOTDEAUNA cel puțin o pagină generală a brandului despre calitate, chiar dacă pagina produsului pare completă sau spune că testele vin „în curând”. Ce declară brandul pentru toate produsele (fabrică cGMP, testare la terți pe fiecare lot, laborator) se aplică și acestui produs. Cea mai rapidă cale: o căutare de forma site:domeniul-brandului quality OR testing OR COA OR GMP, apoi deschide rezultatele. Caută pe site-ul producătorului paginile despre calitate: „quality", „testing", „certificate of analysis"/„COA", „lab results", „GMP", „about us"/„our story", „FAQ". Deschide-le cu web_fetch. Multe branduri pun acolo testarea pe loturi, laboratorul independent, fabrica și cine e fondatorul.
 3. Verifică în bazele de date ale certificatorilor (NSF, USP, Informed Sport/Choice etc.) doar dacă producătorul pomenește o certificare sau e un brand mare.
@@ -251,10 +253,13 @@ export async function POST(req: NextRequest) {
   try {
     let final: Anthropic.Beta.BetaMessage | null = null
     let citiri = 0
+    let cautari = 0
+    let impins = false
     for (let i = 0; i < 10; i++) {
       const res = await cheama(messages)
       // Jurnal de cost în Vercel: câți tokeni au intrat, câți au venit din cache.
       console.log('[suplimente/scor] usage', JSON.stringify(res.usage))
+      cautari += res.usage?.server_tool_use?.web_search_requests ?? 0
       // Dacă timpul se apropie de final, nu mai căutăm: cerem rezultatul cu ce s-a găsit.
       const tarziu = Date.now() - pornit > TERMEN_MS - 60_000
       if (res.stop_reason === 'pause_turn') {
@@ -279,6 +284,15 @@ export async function POST(req: NextRequest) {
         )
         messages.push({ role: 'user', content: rezultate })
         if (tarziu) break
+        continue
+      }
+      // Pe 8 dec modelul a ghicit adrese de pe site-ul brandului, nu s-au deschis și a dat 1,68 la un produs
+      // de top, fără nicio căutare. Dacă răspunde fără să fi căutat de 2 ori, îl trimitem o dată înapoi.
+      if (cautari < 2 && !impins && !tarziu) {
+        impins = true
+        console.log('[suplimente/scor] prea putine cautari', cautari)
+        messages.push({ role: 'assistant', content: res.content })
+        messages.push({ role: 'user', content: CERERE_CAUTARE })
         continue
       }
       final = res
