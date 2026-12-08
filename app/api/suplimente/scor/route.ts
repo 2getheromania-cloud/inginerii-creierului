@@ -136,6 +136,9 @@ export async function POST(req: NextRequest) {
         fallbacks: 'default',
         max_tokens: 16000,
         output_config: { effort: 'medium' },
+        // Memorie temporară (cache): paginile și rezultatele citite o dată nu se mai plătesc
+        // la preț întreg la fiecare pas al căutării, ci la ~5% din preț. Răspunsul e același.
+        cache_control: { type: 'ephemeral' },
         tools: [
           { type: 'web_search_20260209', name: 'web_search', max_uses: 5 },
           // Paginile citite sunt cea mai mare parte din cost: limităm cât text intră din fiecare.
@@ -143,6 +146,8 @@ export async function POST(req: NextRequest) {
         ],
         messages,
       })
+      // Jurnal de cost în Vercel: câți tokeni au intrat, câți au venit din cache.
+      console.log('[suplimente/scor] usage', JSON.stringify(res.usage))
       if (res.stop_reason === 'pause_turn') {
         messages.push({ role: 'assistant', content: res.content })
         continue
