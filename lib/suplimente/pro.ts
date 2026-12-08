@@ -18,7 +18,7 @@ export function admin(): SupabaseClient {
 
 export const PRODUS = 'cantarul-suplimentelor'
 export const ZILE_PROBA = 7
-export const LIMITA_ZILNICA = 30 // căutări automate pe zi pentru un abonat
+export const LIMITA_ZILNICA = 10 // căutări automate pe zi pentru un abonat
 // Căutarea automată e doar în Pro (decizia lui Alin, 3 dec 2026). Planul gratuit e bifare manuală.
 // Planul gratuit are o căutare automată de probă pe lună (decizia lui Alin, 8 dec 2026).
 // Se poate schimba din Vercel cu SUPLIMENTE_GRATUIT_PE_LUNA; serverul le numără.
