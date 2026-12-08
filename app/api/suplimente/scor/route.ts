@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { NextResponse, type NextRequest } from 'next/server'
 import { CRITERII, CRITERII_IDS } from '@/lib/suplimente/criterii'
 import { createClient } from '@/lib/supabase/server'
-import { abonamentul, cheiGratuit, cheiePro, contor, estePro, GRATUIT_PE_LUNA, GRATUIT_PE_ZI_TOTAL, ipDin, LIMITA_ZILNICA } from '@/lib/suplimente/pro'
+import { abonamentul, cheiGratuit, cheiePro, contor, estePro, GRATUIT_PE_LUNA, GRATUIT_PE_ZI_TOTAL, ipDin, PRO_PE_LUNA } from '@/lib/suplimente/pro'
 
 // Căutarea cu web search + web fetch poate dura peste un minut.
 export const maxDuration = 180
@@ -89,8 +89,10 @@ export async function POST(req: NextRequest) {
   try {
     if (pro && userId) {
       const k = cheiePro(userId)
-      if (await contor(k) > LIMITA_ZILNICA) { await contor(k, -1); return NextResponse.json({ error: 'daily_limit' }, { status: 429 }) }
+      const n = await contor(k)
+      if (n > PRO_PE_LUNA) { await contor(k, -1); return NextResponse.json({ error: 'pro_limit', ramase: 0 }, { status: 429 }) }
       restituie = () => contor(k, -1)
+      ramase = PRO_PE_LUNA - n
     } else if (GRATUIT_PE_LUNA === 0) {
       return NextResponse.json({ error: 'pro_required' }, { status: 402 })
     } else {
