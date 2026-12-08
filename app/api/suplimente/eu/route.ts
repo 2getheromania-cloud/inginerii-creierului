@@ -14,7 +14,7 @@ async function ramase(req: NextRequest): Promise<number> {
 export async function GET(req: NextRequest) {
   let user: { id: string; email?: string } | null = null
   try { user = (await createClient().auth.getUser()).data.user } catch {}
-  if (!user) return NextResponse.json({ logat: false, pro: false, ramase: await ramase(req) })
+  if (!user) return NextResponse.json({ logat: false, pro: false, ramase: await ramase(req), gratuit: GRATUIT_PE_LUNA })
   const ab = await abonamentul(user.id).catch(() => null)
   const pro = estePro(ab)
   return NextResponse.json({
@@ -22,6 +22,7 @@ export async function GET(req: NextRequest) {
     email: user.email,
     pro,
     ramase: pro ? null : await ramase(req),
+    gratuit: GRATUIT_PE_LUNA,
     status: ab?.status ?? null,
     plan: ab?.plan ?? null,
     pana_la: ab?.pana_la ?? null,
