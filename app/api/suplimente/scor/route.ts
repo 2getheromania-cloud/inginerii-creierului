@@ -14,7 +14,8 @@ const client = new Anthropic({ maxRetries: 2 })
 
 // Vercel oprește funcția la maxDuration. Ne oprim noi înainte, ca să putem da căutarea înapoi
 // și să trimitem un mesaj clar, în loc de o eroare fără explicație.
-const TERMEN_MS = 165_000
+// Socotit de la intrarea cererii (include citirea paginii de la link), cu 20 s rezervă față de limita Vercel.
+const TERMEN_MS = 160_000
 
 // Limită pe abonat, în memoria instanței: frână de rezervă pe lângă numărătoarea zilnică din baza de date.
 const hits = new Map<string, number[]>()
@@ -119,6 +120,7 @@ const CERERE_JSON =
   'Oprește căutarea. Pe baza a ce ai găsit deja, răspunde acum doar cu obiectul JSON cerut, complet, fără alt text înainte sau după.'
 
 export async function POST(req: NextRequest) {
+  const pornit = Date.now()
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json({ error: 'not_configured' }, { status: 503 })
   }
@@ -189,7 +191,6 @@ export async function POST(req: NextRequest) {
   content.push({ type: 'text', text: buildPrompt(q, isUrl, ptext || pagina, !!image, !!pagina) })
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content }]
 
-  const pornit = Date.now()
   const cheama = (msgs: Anthropic.Beta.BetaMessageParam[]) => {
     const ramas = TERMEN_MS - (Date.now() - pornit)
     if (ramas < 8_000) throw new Anthropic.APIConnectionTimeoutError()
@@ -212,7 +213,9 @@ export async function POST(req: NextRequest) {
         ],
         messages: msgs,
       },
-      { timeout: ramas },
+      // Un semnal de oprire, nu doar timeout: la timeout SDK-ul ar reîncerca și ar trece de limita Vercel
+      // (așa s-a pierdut o căutare pe 8 dec). Oprirea prin semnal nu se mai reîncearcă.
+      { signal: AbortSignal.timeout(ramas) },
     )
   }
 
