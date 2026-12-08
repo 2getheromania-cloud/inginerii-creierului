@@ -17,7 +17,7 @@ export function admin(): SupabaseClient {
 }
 
 export const PRODUS = 'cantarul-suplimentelor'
-export const ZILE_PROBA = 7
+export const ZILE_PROBA = Math.max(0, Number(process.env.SUPLIMENTE_ZILE_PROBA || 0))
 // Căutări automate incluse în Pro, pe lună calendaristică (decizia lui Alin, 8 dec 2026: 19 lei = 8 căutări).
 // O căutare costă ~0,48 $; 8 căutări acoperă cât rămâne din 19 lei după Stripe și TVA.
 export const PRO_PE_LUNA = Math.max(1, Number(process.env.SUPLIMENTE_PRO_PE_LUNA || 8))
