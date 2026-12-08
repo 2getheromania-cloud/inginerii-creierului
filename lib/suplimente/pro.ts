@@ -17,7 +17,7 @@ export function admin(): SupabaseClient {
 }
 
 export const PRODUS = 'cantarul-suplimentelor'
-export const ZILE_PROBA = 7
+export const ZILE_PROBA = Math.max(0, Number(process.env.SUPLIMENTE_ZILE_PROBA || 0))
 export const LIMITA_ZILNICA = 10 // căutări automate pe zi pentru un abonat
 // Căutarea automată e doar în Pro (decizia lui Alin, 3 dec 2026). Planul gratuit e bifare manuală.
 // Planul gratuit are o căutare automată de probă pe lună (decizia lui Alin, 8 dec 2026).

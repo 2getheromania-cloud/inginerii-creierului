@@ -36,8 +36,9 @@ export async function POST(req: NextRequest) {
     metadata: { produs: PRODUS, plan },
     subscription_data: {
       metadata: { produs: PRODUS, plan },
-      // Proba de 7 zile o dată pe cont. Cardul se cere de la început; prima plată vine după probă.
-      ...(ab?.proba_folosita ? {} : { trial_period_days: ZILE_PROBA }),
+      // Fără probă: decizia lui Alin (8 dec 2026). Gustul gratuit e căutarea automată lunară.
+      // Pentru a reporni proba, puneți SUPLIMENTE_ZILE_PROBA în Vercel.
+      ...(ZILE_PROBA > 0 && !ab?.proba_folosita ? { trial_period_days: ZILE_PROBA } : {}),
     },
     success_url: `${siteUrl()}/suplimente?plata=ok#verifica`,
     cancel_url: `${siteUrl()}/suplimente#preturi`,
