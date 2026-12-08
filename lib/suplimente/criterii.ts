@@ -24,7 +24,7 @@ export const CRITERII: readonly string[] = [
   "q4 | Calitatea produsului | Ingrediente non-GMO",
   "q5 | Calitatea produsului | Ingrediente potrivite pentru vegani",
   "q6 | Calitatea produsului | Fără arome, coloranți sau umpluturi artificiale (Fără dioxid de titan, Red 40, Yellow 5 și altele asemenea.)",
-  "q7 | Calitatea produsului | Conține un amestec brevetat (O singură cifră totală pentru mai multe ingrediente, fără doza fiecăruia.)",
+  "q7 | Calitatea produsului | Conține un amestec brevetat (O singură cifră totală pentru mai multe ingrediente, fără doza fiecăruia. NU se bifează la probiotice.)",
   "q8 | Calitatea produsului | Eticheta nu corespunde conținutului (O analiză a găsit altă cantitate sau alt ingredient decât pe etichetă.)",
   "q9 | Calitatea produsului | A primit o scrisoare de avertizare de la autorități (FDA, ANSVSA sau altă autoritate.)",
   "q10 | Calitatea produsului | Retragere activă de pe piață (Verifică pe site-ul autorităților.)",
