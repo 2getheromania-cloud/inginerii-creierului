@@ -46,7 +46,7 @@ Criterii (id | categorie | criteriu):
 ${CRITERII.join('\n')}
 
 La final răspunde DOAR cu un obiect JSON, în română, de forma:
-{"identificat": true, "produs": "numele exact", "producator": "brandul", "bifate": ["id1","id2"], "motive": {"id1": "motiv scurt, sub 15 cuvinte, cu sursa"}, "rezumat": "2-3 propoziții despre produs și ce n-ai putut confirma", "incredere": "ridicată|medie|scăzută"}
+{"identificat": true, "produs": "numele exact", "producator": "brandul", "bifate": ["id1","id2"], "motive": {"id1": "motiv scurt, sub 15 cuvinte, cu sursa"}, "rezumat": "2-4 propoziții scurte despre produs și ce n-ai putut confirma, sub 90 de cuvinte", "incredere": "ridicată|medie|scăzută"}
 Dacă nu identifici produsul, pune "identificat": false, "bifate": [] și explică în "rezumat".`
 }
 
@@ -179,7 +179,7 @@ export async function POST(req: NextRequest) {
       producator: String(raw.producator ?? '').slice(0, 120),
       bifate,
       motive,
-      rezumat: String(raw.rezumat ?? '').slice(0, 700),
+      rezumat: String(raw.rezumat ?? '').slice(0, 1500),
       incredere,
       pro,
       ramase,
