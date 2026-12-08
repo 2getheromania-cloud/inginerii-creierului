@@ -18,11 +18,12 @@ export function admin(): SupabaseClient {
 
 export const PRODUS = 'cantarul-suplimentelor'
 export const ZILE_PROBA = 7
-export const LIMITA_ZILNICA = 30 // căutări automate pe zi pentru un abonat
+export const LIMITA_ZILNICA = 10 // căutări automate pe zi pentru un abonat
 // Căutarea automată e doar în Pro (decizia lui Alin, 3 dec 2026). Planul gratuit e bifare manuală.
-// Dacă vreți vreodată câteva căutări gratuite, puneți SUPLIMENTE_GRATUIT_PE_LUNA în Vercel; serverul le numără.
-export const GRATUIT_PE_LUNA = Math.max(0, Number(process.env.SUPLIMENTE_GRATUIT_PE_LUNA || 0))
-export const GRATUIT_PE_ZI_TOTAL = Number(process.env.SUPLIMENTE_GRATUIT_PE_ZI || 300) // plafon pe tot site-ul
+// Planul gratuit are o căutare automată de probă pe lună (decizia lui Alin, 8 dec 2026).
+// Se poate schimba din Vercel cu SUPLIMENTE_GRATUIT_PE_LUNA; serverul le numără.
+export const GRATUIT_PE_LUNA = Math.max(0, Number(process.env.SUPLIMENTE_GRATUIT_PE_LUNA ?? 1) || 0)
+export const GRATUIT_PE_ZI_TOTAL = Number(process.env.SUPLIMENTE_GRATUIT_PE_ZI || 30) // plafon pe tot site-ul
 
 export function pretPentru(plan: string): string | undefined {
   if (plan === 'lunar') return process.env.STRIPE_PRICE_SUPLIMENTE_LUNAR
