@@ -31,7 +31,7 @@ function buildPrompt(q: string, isUrl: boolean, ptext: string, hasImage: boolean
   return `Ești evaluator de calitate pentru suplimente alimentare. ${!q
     ? 'Utilizatorul a lipit doar textul paginii de vânzare. Identifică din el produsul și producătorul, apoi caută pe web ce lipsește.'
     : isUrl
-    ? `Utilizatorul a dat linkul paginii produsului: ${q}. Deschide-l cu web_fetch și citește descrierea, ingredientele și certificările.`
+    ? `Utilizatorul a dat linkul paginii produsului: ${q}. Deschide-l cu web_fetch și citește descrierea, ingredientele și certificările. Dacă pagina nu se deschide, e goală sau nu arată clar produsul, nu te opri: scoate numele produsului și brandul din adresă (cuvintele din link) și caută-le cu web_search, apoi continuă cu pașii de mai jos. Răspunde cu "identificat": false doar după ce ai încercat și căutarea pe web.`
     : `Produsul căutat: "${q}".`}
 Paginile magazinelor (farmacii online, Amazon, iHerb, revânzători) spun rar ceva despre calitate. De aceea, oricare ar fi sursa de pornire, ia pașii aceștia:
 1. Găsește site-ul OFICIAL al producătorului și deschide pagina produsului de acolo.
@@ -140,9 +140,9 @@ export async function POST(req: NextRequest) {
         // la preț întreg la fiecare pas al căutării, ci la ~5% din preț. Răspunsul e același.
         cache_control: { type: 'ephemeral' },
         tools: [
-          { type: 'web_search_20260209', name: 'web_search', max_uses: 5 },
-          // Paginile citite sunt cea mai mare parte din cost: limităm cât text intră din fiecare.
-          { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 4, max_content_tokens: 12000 },
+          { type: 'web_search_20260209', name: 'web_search', max_uses: 6 },
+          // Cu cache, paginile recitite costă puțin; lăsăm loc pentru pagina produsului, cele de calitate și verificarea retragerilor.
+          { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 6, max_content_tokens: 20000 },
         ],
         messages,
       })
