@@ -42,6 +42,27 @@ export const BRANDURI_VERIFICATE: Verificat[] = [
       t8: 'Swanson: metale grele prin ICP-MS (pagina de testare).',
     },
   },
+  {
+    nume: 'Thorne',
+    alias: ['thorne', 'thorne research', 'thorne healthtech', 'thorne health tech'],
+    domenii: ['thorne.com'],
+    sursa: 'https://www.thorne.com/quality',
+    // Nu bifăm: t6 (lotul nu e spus explicit), t7 (fără COA publice), t8 (doar „contaminanți”, nu metale grele),
+    // t9 (ISO 17025 nepomenit). Certificările de produs (ex. NSF Contents, NSF Sport) rămân pe produs.
+    bifate: ['fab1', 'fab2', 'fab3', 't1', 't2', 't3', 't4', 't5', 'i1', 'i3'],
+    motive: {
+      fab1: 'Thorne: unitate certificată NSF și GRMA, inspecții FDA fără Form 483 (thorne.com/quality).',
+      fab2: 'Thorne: fabricat în fabrica proprie din Summerville, Carolina de Sud, SUA (thorne.com/quality).',
+      fab3: 'Thorne: „our facility is NSF certified” (thorne.com/quality).',
+      t1: 'Thorne: laboratoare proprii plus testare la terți (thorne.com/quality).',
+      t2: 'Thorne: materiile prime testate la sosire, ținute în carantină până trec (thorne.com/quality).',
+      t3: 'Thorne: identitate testată la materii prime și produs finit (thorne.com/quality).',
+      t4: 'Thorne: puritate și contaminare microbiologică testate (thorne.com/quality).',
+      t5: 'Thorne: concentrația verificată la produsul finit (thorne.com/quality).',
+      i1: 'Thorne: director științific dr. Nathan Price, PhD (comunicat Thorne, mai 2025).',
+      i3: 'Thorne: brand recomandat de peste 47.000 de profesioniști din sănătate (comunicat Thorne, mai 2025).',
+    },
+  },
 ]
 
 const SUFIXE = /\b(inc|llc|ltd|co|corp|company|gmbh|srl|sa|health products|health|products|vitamins?|nutrition|nutritionals|naturals?|foods?|labs?|laboratories|supplements?|usa)\b/g
