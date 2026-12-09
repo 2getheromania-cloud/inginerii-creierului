@@ -11,7 +11,7 @@ export const LEGAL = {
   sediu: 'Str. Nicolae Bălcescu nr. 31, Slobozia, Ialomița',
   email: 'carte@ingineriicreierului.ro',
   termeni: 'https://app.ingineriicreierului.ro/termeni',
-  gdpr: 'https://docs.google.com/document/d/14YilWzdXV6GMUrSWm5CvCtrzkHg9Yo5M0uAI8jT7J2s/edit',
+  gdpr: 'https://app.ingineriicreierului.ro/confidentialitate',
   cookies: 'https://docs.google.com/document/d/1pbzOUDRRG_QyOgvWUXKWY1ZWPd_RhKrTS4fhxvSpAME/edit',
   anpc: 'https://anpc.ro/',
   sal: 'https://anpc.ro/ce-este-sal/',
@@ -26,7 +26,7 @@ export default function LegalFooter({ dark = false }: { dark?: boolean }) {
       </p>
       <nav aria-label="Informații legale">
         <a href={LEGAL.termeni}>Termeni și condiții</a>
-        <a href={LEGAL.gdpr} target="_blank" rel="noopener">Politica de confidențialitate (GDPR)</a>
+        <a href={LEGAL.gdpr}>Politica de confidențialitate (GDPR)</a>
         <a href={LEGAL.cookies} target="_blank" rel="noopener">Politica de cookie-uri</a>
         <a href={LEGAL.anpc} target="_blank" rel="noopener">ANPC</a>
         <a href={LEGAL.sal} target="_blank" rel="noopener">SAL – Soluționarea alternativă a litigiilor</a>

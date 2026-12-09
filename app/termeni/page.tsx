@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: 'Termenii și condițiile de vânzare pentru produsele și programele Inginerii Creierului și Psiholog Narcisa Ispas.',
 }
 
-const ACTUALIZAT = '22 octombrie 2026'
+const ACTUALIZAT = '9 decembrie 2026'
 
 export default function TermeniGenerali() {
   const mail = <a className={s.link} href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a>
@@ -38,13 +38,14 @@ export default function TermeniGenerali() {
           <p>
             Termenii se aplică tuturor achizițiilor făcute online de pe ingineriicreierului.ro, reconstruieste-te.ro și
             app.ingineriicreierului.ro, sub mărcile Inginerii Creierului și Psiholog Narcisa Ispas. Ele se împart în
-            patru tipuri:
+            cinci tipuri:
           </p>
           <ul>
             <li><strong>Conținut digital</strong>: cărți în format electronic, programe înregistrate, fișe și alte materiale descărcabile;</li>
             <li><strong>Programe live</strong>: întâlniri online de grup, la date anunțate, uneori cu înregistrări și grup de suport;</li>
             <li><strong>Programe de însoțire</strong>: programe de mai multe luni, cu protocol, întâlniri și suport;</li>
-            <li><strong>Evenimente cu dată fixă</strong>: tabere, ateliere și alte evenimente organizate la o dată sau într-o perioadă stabilită.</li>
+            <li><strong>Evenimente cu dată fixă</strong>: tabere, ateliere și alte evenimente organizate la o dată sau într-o perioadă stabilită;</li>
+            <li><strong>Servicii online cu abonament</strong>: de exemplu abonamentul Pro al aplicației Cântarul suplimentelor, care îți dă un număr de căutări automate pe lună.</li>
           </ul>
           <p>
             Descrierea, conținutul, durata și prețul fiecărui produs sunt cele de pe pagina lui, la momentul comenzii.
@@ -67,6 +68,14 @@ export default function TermeniGenerali() {
           <p>
             <strong>Abonamente.</strong> Unde un produs se plătește lunar, plata se reînnoiește automat la fiecare lună. Poți
             anula oricând, cu un email la {mail}; anularea are efect la finalul perioadei deja plătite.
+          </p>
+          <p>
+            <strong>Abonamentul Pro al Cântarului suplimentelor.</strong> Se plătește lunar sau anual, la începutul fiecărei
+            perioade, și se reînnoiește automat la același preț până îl anulezi. Îl anulezi oricând din aplicație, cu butonul
+            „Gestionează abonamentul”, sau cu un email la {mail}. Anularea are efect la finalul perioadei plătite, iar până atunci
+            păstrezi accesul. Căutările automate nefolosite într-o lună nu se reportează. Dacă prețul se schimbă, te anunțăm pe
+            email înainte de următoarea reînnoire. Scorurile au caracter informativ: sunt calculate automat din informații
+            publice și nu înlocuiesc sfatul medicului sau al farmacistului.
           </p>
 
           <h2>4. Livrarea și accesul</h2>
@@ -96,6 +105,11 @@ export default function TermeniGenerali() {
             <strong>Evenimente cu dată fixă.</strong> Pentru serviciile legate de activități de agrement cu o dată sau o perioadă
             stabilită pentru desfășurare, dreptul de retragere nu se aplică (art. 16 lit. l) din OUG nr. 34/2014). Condițiile de
             anulare și de rambursare ale fiecărui eveniment sunt cele de pe pagina lui.
+          </p>
+          <p>
+            <strong>Abonamentul Pro.</strong> Te poți retrage în 14 zile de la prima plată. Dacă ai folosit deja căutări
+            automate în acest interval, plătești doar partea corespunzătoare căutărilor folosite, iar restul banilor ți se
+            returnează. Pentru reînnoirile următoare nu mai există drept de retragere, dar poți anula oricând reînnoirea.
           </p>
           <p>
             <strong>Cum te retragi.</strong> Trimite un email la {mail}, cu numele, adresa folosită la plată și mențiunea că te
@@ -138,7 +152,7 @@ export default function TermeniGenerali() {
           <h2>10. Date personale</h2>
           <p>
             Pentru livrare, acces și facturare folosim numele, adresa de email și datele de facturare pe care le introduci la plată.
-            Detaliile sunt în <a className={s.link} href={LEGAL.gdpr} target="_blank" rel="noopener">Politica de confidențialitate (GDPR)</a>.
+            Detaliile sunt în <a className={s.link} href={LEGAL.gdpr}>Politica de confidențialitate (GDPR)</a>.
           </p>
 
           <h2>11. Legea aplicabilă și modificări</h2>
