@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { NextResponse, type NextRequest } from 'next/server'
 import { CRITERII, CRITERII_IDS } from '@/lib/suplimente/criterii'
 import { createClient } from '@/lib/supabase/server'
+import { brandDinText, citesteBrand, salveazaBrand, textBrand } from '@/lib/suplimente/branduri'
 import { abonamentul, cheiGratuit, cheiePro, contor, estePro, GRATUIT_PE_LUNA, GRATUIT_PE_ZI_TOTAL, ipDin, PRO_PE_LUNA } from '@/lib/suplimente/pro'
 
 // Căutarea cu web search + web fetch poate dura peste un minut.
@@ -225,7 +226,10 @@ export async function POST(req: NextRequest) {
   for (const im of images) content.push({ type: 'image', source: { type: 'base64', media_type: im.type, data: im.data } })
   const pagina = isUrl && !ptext ? await citestePagina(q) : ''
   if (isUrl) console.log('[suplimente/scor] pagina citita de server', pagina.length)
-  content.push({ type: 'text', text: buildPrompt(q, isUrl, ptext || pagina, images.length, !!pagina) })
+  // Dacă recunoaștem brandul din căutare, îi dăm modelului ce știm deja despre el.
+  const brandStiut = brandDinText(`${q} ${(ptext || pagina).slice(0, 3000)}`)
+  if (brandStiut) console.log('[suplimente/scor] brand din memorie', brandStiut.nume)
+  content.push({ type: 'text', text: buildPrompt(q, isUrl, ptext || pagina, images.length, !!pagina) + (brandStiut ? '\n' + textBrand(brandStiut) : '') })
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content }]
 
   const cheama = (msgs: Anthropic.Beta.BetaMessageParam[]) => {
@@ -306,7 +310,9 @@ export async function POST(req: NextRequest) {
       // Dacă produsul e găsit, dar testarea are sub 5 bife (din 9), cerem o dată pagina de testare a brandului.
       if (!impinsTestare && !tarziu && res.stop_reason === 'end_turn') {
         const prov = extractJson(textDin(res))
-        const nTest = Array.isArray(prov?.bifate) ? prov.bifate.filter(id => /^t\d+$/.test(String(id))).length : 99
+        const deBrand = prov?.producator ? await citesteBrand(String(prov.producator)) : brandStiut
+        const toateT = new Set([...(Array.isArray(prov?.bifate) ? prov.bifate.map(String) : []), ...(deBrand?.bifate ?? [])])
+        const nTest = Array.isArray(prov?.bifate) ? Array.from(toateT).filter(id => /^t\d+$/.test(id)).length : 99
         if (prov && prov.identificat !== false && nTest < 5) {
           impinsTestare = true
           console.log('[suplimente/scor] testare putina', nTest)
@@ -346,13 +352,30 @@ export async function POST(req: NextRequest) {
       }
     }
     const incredere = ['ridicată', 'medie', 'scăzută'].includes(String(raw.incredere)) ? String(raw.incredere) : 'necunoscută'
+    // Memoria pe branduri: adăugăm bifele de brand știute și păstrăm ce s-a găsit acum.
+    const producator = String(raw.producator ?? '').slice(0, 120)
+    let memorie = ''
+    if (raw.identificat !== false && producator) {
+      const b = (await citesteBrand(producator)) ?? brandStiut
+      if (b) {
+        let adaugate = 0
+        for (const id of b.bifate) {
+          if (!CRITERII_IDS.has(id) || bifate.includes(id)) continue
+          bifate.push(id)
+          adaugate++
+          motive[id] = `${b.motive[id] ?? 'Confirmat anterior pentru acest brand.'} (memoria Cântarului)`.slice(0, 200)
+        }
+        if (adaugate) memorie = ` Din memoria Cântarului am adăugat ${adaugate === 1 ? 'o bifă' : adaugate + ' bife'} de brand (fabrică, testare), găsite anterior pentru brandul ${b.nume}; ele au prioritate față de ce scrie mai sus.`
+      }
+      if (incredere === 'ridicată' || incredere === 'medie') await salveazaBrand(producator, bifate, motive)
+    }
     return NextResponse.json({
       identificat: raw.identificat !== false,
       produs: String(raw.produs ?? (q || 'Produs fără nume')).slice(0, 160),
-      producator: String(raw.producator ?? '').slice(0, 120),
+      producator,
       bifate,
       motive,
-      rezumat: String(raw.rezumat ?? '').slice(0, 1500),
+      rezumat: (String(raw.rezumat ?? '').slice(0, 1500) + memorie).trim(),
       incredere,
       pro,
       ramase,
