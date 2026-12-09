@@ -99,6 +99,11 @@ const MAX_CITIRI = 5
 const CERERE_CAUTARE =
   'Nu ai căutat destul: ai folosit web_search de mai puțin de 2 ori. Fă acum căutări pentru calitatea brandului (de exemplu: numele brandului + third party testing, NSF GMP, certificate of analysis, quality) și pentru certificări sau retrageri. Deschide paginile din rezultate și folosește și fragmentele din rezultate ca sursă. Apoi răspunde din nou, DOAR cu obiectul JSON cerut.'
 
+// Pe 9 dec, Swanson Mineral Citrate Complex a ieșit 4,62 (SuppCo 8,13): căutarea n-a găsit pagina
+// de testare a brandului (materii prime testate pentru identitate, puritate, concentrație, metale grele).
+const CERERE_TESTARE =
+  'Ai bifat foarte puține criterii de testare. Multe branduri descriu testarea pentru toate produsele pe o pagină generală (ex. „quality", „testing", „our testing process", „lab testing"). Fă o căutare web_search de forma: numele brandului + testing quality raw materials heavy metals, deschide pagina de testare a brandului din rezultate (cu web_fetch sau citeste_pagina) și bifează criteriile de testare pe care le confirmă, cu sursa în motiv. Dacă nu găsești nimic, păstrează bifele de acum. Apoi răspunde din nou, DOAR cu obiectul JSON cerut.'
+
 function buildPrompt(q: string, isUrl: boolean, ptext: string, nPoze: number, citit = false): string {
   return `Ești evaluator de calitate pentru suplimente alimentare. ${!q
     ? 'Utilizatorul a lipit doar textul paginii de vânzare. Identifică din el produsul și producătorul, apoi caută pe web ce lipsește.'
@@ -257,6 +262,7 @@ export async function POST(req: NextRequest) {
     let citiri = 0
     let cautari = 0
     let impins = false
+    let impinsTestare = false
     for (let i = 0; i < 10; i++) {
       const res = await cheama(messages)
       // Jurnal de cost în Vercel: câți tokeni au intrat, câți au venit din cache.
@@ -296,6 +302,18 @@ export async function POST(req: NextRequest) {
         messages.push({ role: 'assistant', content: res.content })
         messages.push({ role: 'user', content: CERERE_CAUTARE })
         continue
+      }
+      // Dacă produsul e găsit, dar testarea are sub 3 bife, cerem o dată pagina de testare a brandului.
+      if (!impinsTestare && !tarziu && res.stop_reason === 'end_turn') {
+        const prov = extractJson(textDin(res))
+        const nTest = Array.isArray(prov?.bifate) ? prov.bifate.filter(id => /^t\d+$/.test(String(id))).length : 99
+        if (prov && prov.identificat !== false && nTest < 3) {
+          impinsTestare = true
+          console.log('[suplimente/scor] testare putina', nTest)
+          messages.push({ role: 'assistant', content: res.content })
+          messages.push({ role: 'user', content: CERERE_TESTARE })
+          continue
+        }
       }
       final = res
       break
