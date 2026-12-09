@@ -121,6 +121,7 @@ ${CRITERII.join('\n')}
 
 La final răspunde DOAR cu un obiect JSON, în română, de forma:
 {"identificat": true, "produs": "numele exact", "producator": "brandul", "bifate": ["id1","id2"], "motive": {"id1": "motiv scurt, sub 15 cuvinte, cu sursa"}, "rezumat": "2-4 propoziții scurte despre produs și ce n-ai putut confirma, sub 90 de cuvinte", "incredere": "ridicată|medie|scăzută"}
+"incredere" spune cât de sigure sunt informațiile, nu cât de bun e produsul: "ridicată" dacă bifele importante vin din surse independente sau din documente (certificator, laborator, COA, baze de date oficiale) care se confirmă între ele; "medie" dacă multe bife se bazează doar pe ce declară producătorul sau magazinele; "scăzută" dacă sursele sunt puține, vechi sau contradictorii, ori nu ești sigur că e exact acest produs.
 Dacă nu identifici produsul, pune "identificat": false, "bifate": [] și explică în "rezumat".`
 }
 
