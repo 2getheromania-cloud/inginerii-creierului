@@ -10,6 +10,7 @@ import {
   GENERAL_MATERIALS,
 } from '@/lib/program'
 import { cn } from '@/lib/utils'
+import CautareResurse from '@/components/resurse/CautareResurse'
 
 export default async function ResursePage() {
   const supabase = createClient()
@@ -47,6 +48,8 @@ export default async function ResursePage() {
             Cursurile, rețetele, ghidurile și înregistrările, în ordinea în care se parcurg.
           </p>
         </a>
+
+        <CautareResurse />
 
         {/* ── Faza curentă + butoane rețete ── */}
         <div className="card border-l-4 border-brand-500">
