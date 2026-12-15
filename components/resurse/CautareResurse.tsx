@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
+import VizualizatorPdf from '@/components/VizualizatorPdf'
 
 interface Rezultat {
   id: string
@@ -22,6 +23,13 @@ function iconFor(mime: string): string {
   if (mime.includes('presentation')) return '📽️'
   if (mime.includes('document') || mime.startsWith('text/')) return '📄'
   return '📎'
+}
+
+/** Ce ajunge de fapt în browser: documentele Google ies ca PDF. */
+function tipAfisat(mime: string): 'pdf' | 'imagine' | 'altceva' {
+  if (mime === 'application/pdf' || mime.startsWith('application/vnd.google-apps.')) return 'pdf'
+  if (mime.startsWith('image/')) return 'imagine'
+  return 'altceva'
 }
 
 function marime(bytes: number | null): string {
@@ -151,18 +159,9 @@ export default function CautareResurse() {
               <ul>
                 {rezultate.map(r => (
                   <li key={r.id}>
-                    <a
-                      href={`/api/resurse/fisier/${r.id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={e => {
-                        // Pe ecran lat deschidem vizualizatorul din pagină. Pe telefon lăsăm
-                        // browserul: iOS afișează doar prima pagină a unui PDF pus în iframe.
-                        if (window.innerWidth >= 768 && r.viewable) {
-                          e.preventDefault()
-                          setDeschis(r)
-                        }
-                      }}
+                    <button
+                      type="button"
+                      onClick={() => setDeschis(r)}
                       className="w-full text-left px-4 py-3 hover:bg-gray-50 border-b border-gray-50 flex items-start gap-3"
                     >
                       <span className="text-lg mt-0.5" aria-hidden>{iconFor(r.mimeType)}</span>
@@ -172,7 +171,7 @@ export default function CautareResurse() {
                           {[r.section, marime(r.size)].filter(Boolean).join(' · ')}
                         </span>
                       </span>
-                    </a>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -189,12 +188,6 @@ export default function CautareResurse() {
           <div className="flex items-center gap-3 px-4 py-3 text-white">
             <span className="min-w-0 flex-1 truncate text-sm font-medium">{deschis.name}</span>
             <a
-              href={`/api/resurse/fisier/${deschis.id}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs underline underline-offset-2 hover:text-brand-200"
-            >Deschide în filă nouă</a>
-            <a
               href={`/api/resurse/fisier/${deschis.id}?descarca=1`}
               className="text-xs underline underline-offset-2 hover:text-brand-200"
             >Descarcă</a>
@@ -204,22 +197,22 @@ export default function CautareResurse() {
               aria-label="Închide"
             >×</button>
           </div>
-          <div className="flex-1 bg-white m-2 sm:m-4 mt-0 rounded-xl overflow-hidden">
-            {deschis.viewable ? (
-              <iframe
+          <div className="flex-1 overflow-y-auto bg-neutral-900 px-2 sm:px-4 pb-4">
+            {tipAfisat(deschis.mimeType) === 'pdf' ? (
+              <VizualizatorPdf url={`/api/resurse/fisier/${deschis.id}`} />
+            ) : tipAfisat(deschis.mimeType) === 'imagine' ? (
+              <img
                 src={`/api/resurse/fisier/${deschis.id}`}
-                title={deschis.name}
-                className="w-full h-full border-0"
+                alt={deschis.name}
+                className="mx-auto max-w-full rounded-lg bg-white"
               />
             ) : (
-              <div className={cn('h-full flex flex-col items-center justify-center gap-3 text-center p-8')}>
+              <div className={cn('flex flex-col items-center justify-center gap-3 text-center p-10 text-white/80')}>
                 <span className="text-4xl" aria-hidden>{iconFor(deschis.mimeType)}</span>
-                <p className="text-sm text-gray-600">
-                  Formatul ăsta nu se poate vedea în pagină.
-                </p>
+                <p className="text-sm">Formatul ăsta nu se poate vedea în pagină.</p>
                 <a
                   href={`/api/resurse/fisier/${deschis.id}?descarca=1`}
-                  className="btn-primary text-sm"
+                  className="inline-block bg-white text-gray-900 text-sm font-medium px-5 py-2.5 rounded-xl"
                 >Descarcă fișierul</a>
               </div>
             )}

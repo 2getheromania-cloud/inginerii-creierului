@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import type { Document } from '@/lib/types'
+import VizualizatorPdf from '@/components/VizualizatorPdf'
 
 interface Cursant {
   id: string
@@ -40,7 +41,7 @@ function PreviewModal({ preview, onClose, onSetError }: { preview: Preview; onCl
   }, [onClose])
 
   const fallback = (
-    <div className="text-center text-white/80 space-y-4 max-w-sm">
+    <div className="text-center text-white/80 space-y-4 max-w-sm mx-auto py-10">
       <p className="text-base">Nu am putut deschide previzualizarea.</p>
       <div className="flex flex-col gap-2 items-center">
         <a
@@ -97,24 +98,24 @@ function PreviewModal({ preview, onClose, onSetError }: { preview: Preview; onCl
 
       {/* Content */}
       <div
-        className="flex-1 overflow-auto flex items-center justify-center p-4"
+        className="flex-1 overflow-auto p-4"
         onClick={e => e.stopPropagation()}
       >
         {preview.previewError ? (
           fallback
         ) : preview.type === 'pdf' ? (
-          <iframe
-            src={preview.url}
-            className="w-full h-full rounded-lg"
-            style={{ minHeight: '70vh' }}
-            title={preview.name}
-            onError={() => onSetError({ ...preview, previewError: true })}
+          // Toate paginile, desenate în pagină: pe iPhone un PDF pus în iframe
+          // se oprește la prima pagină, iar într-o filă nouă deschisă din PWA
+          // omul rămâne fără buton de întoarcere.
+          <VizualizatorPdf
+            url={preview.url}
+            onEroare={() => onSetError({ ...preview, previewError: true })}
           />
         ) : preview.type === 'image' ? (
           <img
             src={preview.url}
             alt={preview.name}
-            className="max-w-full max-h-[80vh] rounded-lg object-contain"
+            className="mx-auto max-w-full max-h-[80vh] rounded-lg object-contain"
             onError={() => onSetError({ ...preview, previewError: true })}
           />
         ) : (
