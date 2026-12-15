@@ -34,7 +34,7 @@ export default async function AdminPage() {
     <AppShell profile={profile}>
       <div className="space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-2xl font-bold text-gray-900">Dashboard Admin</h1>
+          <h1 className="font-serif text-2xl text-[#1C1713]">Dashboard Admin</h1>
           <div className="flex flex-wrap gap-2">
             <Link href="/admin/resetarea-somnului" className="btn-secondary text-sm">Resetarea Somnului</Link>
             <Link href="/admin/mesaje"         className="btn-secondary text-sm">Mesaje</Link>
@@ -44,28 +44,30 @@ export default async function AdminPage() {
           </div>
         </div>
 
+        {/* Culorile programului, nu paleta implicită: verdele #133D13 și auriul
+            #B08A3C, aceleași ca pe pagina cursului și pe „Cele 7 Etape". */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
-            { label: 'Total cursanți',   value: totalCursanti,  color: 'text-gray-900' },
-            { label: 'Activi azi',       value: activeToday,    color: 'text-brand-600' },
-            { label: 'Inactivi 3+ zile', value: inactive3Plus,  color: 'text-red-600' },
-            { label: 'Rată completare',  value: `${Math.round((activeToday / (totalCursanti || 1)) * 100)}%`, color: 'text-blue-600' },
+            { label: 'Total cursanți',   value: totalCursanti,  color: 'text-[#1C1713]' },
+            { label: 'Activi azi',       value: activeToday,    color: 'text-[#133D13]' },
+            { label: 'Inactivi 3+ zile', value: inactive3Plus,  color: 'text-[#8F6E2A]' },
+            { label: 'Rată completare',  value: `${Math.round((activeToday / (totalCursanti || 1)) * 100)}%`, color: 'text-[#133D13]' },
           ].map(s => (
-            <div key={s.label} className="card text-center">
+            <div key={s.label} className="rounded-2xl bg-[#FBF8F2] px-4 py-5 text-center ring-1 ring-[#E2D8C8]">
               <div className={`text-3xl font-bold ${s.color}`}>{s.value}</div>
-              <div className="text-xs text-gray-500 mt-1">{s.label}</div>
+              <div className="text-xs text-[#5E534A] mt-1">{s.label}</div>
             </div>
           ))}
         </div>
 
         {inactive3Plus > 0 && (
-          <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
-            <p className="font-semibold text-red-700 mb-2">
-              ⚠️ {inactive3Plus} cursant(ți) nu au raportat în ultimele 3+ zile
+          <div className="rounded-2xl bg-[#FBF8F2] p-4 ring-1 ring-[#B08A3C]/40">
+            <p className="font-semibold text-[#8F6E2A] mb-2">
+              {inactive3Plus} cursant(ți) nu au raportat în ultimele 3+ zile
             </p>
             <div className="flex flex-wrap gap-2">
               {cursanti.filter(c => (c.days_since_report ?? 99) >= 3).map(c => (
-                <Link key={c.id} href={`/admin/cursant/${c.id}`} className="text-sm text-red-700 hover:underline font-medium">
+                <Link key={c.id} href={`/admin/cursant/${c.id}`} className="text-sm text-[#8F6E2A] hover:underline font-medium">
                   {c.name || c.email}
                 </Link>
               ))}

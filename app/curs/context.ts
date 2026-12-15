@@ -8,6 +8,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getOrCreateProfile } from '@/lib/supabase/profile'
 import { TOTAL_SAPTAMANI } from '@/lib/curs-microbiom'
+import { todayISO } from '@/lib/utils'
 
 export async function contextCurs(saptamanaCeruta?: string) {
   const supabase = createClient()
@@ -28,7 +29,17 @@ export async function contextCurs(saptamanaCeruta?: string) {
 
   const saptamana = previzualizare ?? profile.week
 
+  // Un singur lucru contează azi: dacă jurnalul e completat sau nu. Pagina
+  // cursului se așază în jurul răspunsului ăsta.
+  const { data: raportAzi } = await supabase
+    .from('daily_reports')
+    .select('id')
+    .eq('user_id', user.id)
+    .eq('date', todayISO())
+    .maybeSingle()
+
   return {
+    jurnalCompletatAzi: Boolean(raportAzi),
     profile,
     saptamana,
     /** Acces complet, fără blocarea pe săptămâni. */

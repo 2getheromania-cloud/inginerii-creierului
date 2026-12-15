@@ -31,7 +31,7 @@ export default async function PaginaCurs({
 }) {
   const { saptamana: ceruta } = await searchParams
   const ctx = await contextCurs(ceruta)
-  const { profile, saptamana, admin, esteAdmin, previzualizare, protocoale, cu } = ctx
+  const { profile, saptamana, admin, esteAdmin, previzualizare, protocoale, cu, jurnalCompletatAzi } = ctx
 
   const curenta = sectiuneaCurenta(saptamana)
   const deFacut = materialeleSaptamanii(saptamana)
@@ -60,13 +60,48 @@ export default async function PaginaCurs({
           {curenta.titlu} · {etapa}
         </p>
         <BaraProgres saptamana={saptamana} />
-        <Link
-          href={cu(`/curs/${curenta.slug}`)}
-          className="mt-6 inline-block rounded-xl bg-[#B08A3C] px-5 py-2.5 font-semibold text-[#1C1713] hover:bg-[#C49B47]"
-        >
-          Continuă cu {curenta.titlu} →
-        </Link>
       </section>
+
+      {/* ── Azi: un singur lucru ──
+          Oamenii din program au ceață mentală — scrie chiar pe pagina de
+          vânzare că nimeni în starea aia nu duce o prelegere de o oră. Atunci
+          nici o listă de șase lucruri. Un singur card, și restul strâns. */}
+      <section className="mx-auto mt-6 max-w-3xl rounded-3xl bg-[#FBF8F2] px-5 py-7 text-[#1C1713] shadow-sm ring-1 ring-[#E2D8C8] sm:px-10">
+        <Sprancena>Azi</Sprancena>
+        {jurnalCompletatAzi ? (
+          <>
+            <h2 className="mt-1 font-serif text-2xl">
+              Jurnalul e completat <span className="text-[#B08A3C]">✓</span>
+            </h2>
+            <p className="mt-2 text-[#5E534A]">
+              Asta era. Dacă mai ai cinci minute, continuă cu {curenta.titlu}.
+            </p>
+            <Link
+              href={cu(`/curs/${curenta.slug}`)}
+              className="mt-5 inline-block rounded-xl px-5 py-2.5 font-semibold text-[#1C1713] ring-1 ring-[#B08A3C] hover:bg-[#B08A3C]"
+            >
+              {curenta.titlu} →
+            </Link>
+          </>
+        ) : (
+          <>
+            <h2 className="mt-1 font-serif text-2xl">Jurnalul zilnic</h2>
+            <p className="mt-2 text-[#5E534A]">Două minute. Atât e de făcut azi.</p>
+            <Link
+              href="/dashboard"
+              className="mt-5 inline-block rounded-xl bg-[#B08A3C] px-5 py-2.5 font-semibold text-[#1C1713] hover:bg-[#C49B47]"
+            >
+              Completează jurnalul →
+            </Link>
+          </>
+        )}
+      </section>
+
+      <details className="group mx-auto mt-6 max-w-3xl">
+        <summary className="cursor-pointer list-none rounded-2xl bg-[#FBF8F2] px-5 py-4 text-center font-semibold text-[#5E534A] ring-1 ring-[#E2D8C8] hover:text-[#8F6E2A] sm:px-10">
+          <span className="group-open:hidden">Vezi tot programul ▾</span>
+          <span className="hidden group-open:inline">Strânge programul ▴</span>
+        </summary>
 
       <div className="mt-6 space-y-6">
         {/* ── Săptămâna aceasta ── */}
@@ -146,6 +181,7 @@ export default async function PaginaCurs({
           )}
         </div>
       </div>
+      </details>
     </AppShell>
   )
 }
