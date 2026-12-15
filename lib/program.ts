@@ -68,9 +68,12 @@ export const PHASE_RECIPE_LINKS: Record<ProgramPhase, string> = Object.fromEntri
 // Protocoale
 // ---------------------------------------------------------------
 export const PROTOCOL_LINKS: Record<keyof ProtocolFlags, string> = {
-  sibo:                'https://drive.google.com/drive/folders/SIBO_FOLDER_ID',
-  candidoza:           'https://drive.google.com/drive/folders/CANDIDOZA_FOLDER_ID',
-  rezistenta_insulina: 'https://drive.google.com/drive/folders/INSULINA_FOLDER_ID',
+  sibo:                'https://drive.google.com/drive/folders/1kJC-6o_n2i8Yz5En84kwUwprtU3OMs7f',
+  // Nu există un folder numai pentru candidoză; materialele stau în „Infecții”,
+  // alături de H. Pylori, Epstein-Barr, Blastocystis și SIBO. Decizia lui Alin,
+  // 15 decembrie: legăm de ce există acum. Dacă se face un folder curat, se schimbă aici.
+  candidoza:           'https://drive.google.com/drive/folders/1eWk3Assda0zw6kEvWmYm_ayPzix5J34m',
+  rezistenta_insulina: 'https://drive.google.com/drive/folders/1Ea1XbrO9yZqFNOXJfluyzqsRiBZTEZtd',
   tiroida:             'https://docs.google.com/document/d/15DBt-j8z5cI3FqeBWQ8qEHpfWcULXpRlVAcykp8GOrc/edit',
 }
 

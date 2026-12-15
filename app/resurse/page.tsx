@@ -10,6 +10,7 @@ import {
   GENERAL_MATERIALS,
 } from '@/lib/program'
 import { cn } from '@/lib/utils'
+import CautareResurse from '@/components/resurse/CautareResurse'
 
 export default async function ResursePage() {
   const supabase = createClient()
@@ -35,6 +36,8 @@ export default async function ResursePage() {
     <AppShell profile={profile}>
       <div className="space-y-10">
         <h1 className="text-2xl font-bold text-gray-900">Resurse program</h1>
+
+        <CautareResurse />
 
         {/* ── Faza curentă + butoane rețete ── */}
         <div className="card border-l-4 border-brand-500">
