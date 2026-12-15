@@ -151,9 +151,18 @@ export default function CautareResurse() {
               <ul>
                 {rezultate.map(r => (
                   <li key={r.id}>
-                    <button
-                      type="button"
-                      onClick={() => setDeschis(r)}
+                    <a
+                      href={`/api/resurse/fisier/${r.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={e => {
+                        // Pe ecran lat deschidem vizualizatorul din pagină. Pe telefon lăsăm
+                        // browserul: iOS afișează doar prima pagină a unui PDF pus în iframe.
+                        if (window.innerWidth >= 768 && r.viewable) {
+                          e.preventDefault()
+                          setDeschis(r)
+                        }
+                      }}
                       className="w-full text-left px-4 py-3 hover:bg-gray-50 border-b border-gray-50 flex items-start gap-3"
                     >
                       <span className="text-lg mt-0.5" aria-hidden>{iconFor(r.mimeType)}</span>
@@ -163,7 +172,7 @@ export default function CautareResurse() {
                           {[r.section, marime(r.size)].filter(Boolean).join(' · ')}
                         </span>
                       </span>
-                    </button>
+                    </a>
                   </li>
                 ))}
               </ul>
@@ -179,6 +188,12 @@ export default function CautareResurse() {
         >
           <div className="flex items-center gap-3 px-4 py-3 text-white">
             <span className="min-w-0 flex-1 truncate text-sm font-medium">{deschis.name}</span>
+            <a
+              href={`/api/resurse/fisier/${deschis.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs underline underline-offset-2 hover:text-brand-200"
+            >Deschide în filă nouă</a>
             <a
               href={`/api/resurse/fisier/${deschis.id}?descarca=1`}
               className="text-xs underline underline-offset-2 hover:text-brand-200"
