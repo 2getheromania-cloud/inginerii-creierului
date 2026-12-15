@@ -21,6 +21,19 @@ const config: Config = {
           800: '#166534',
           900: '#14532d',
         },
+        // Auriul Inginerii Creierului (#B08A3C) — pentru insigne și puncte.
+        aur: {
+          50:  '#fbf7ee',
+          100: '#f4ead2',
+          200: '#e7d2a4',
+          300: '#d7b66f',
+          400: '#c69e4d',
+          500: '#b08a3c',
+          600: '#956f2f',
+          700: '#775628',
+          800: '#5e4426',
+          900: '#4d3822',
+        },
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],

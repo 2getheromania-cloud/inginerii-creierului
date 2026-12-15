@@ -9,7 +9,9 @@ import WeeklySummaryCard from '@/components/dashboard/WeeklySummaryCard'
 import CommunityWinsCard from '@/components/dashboard/CommunityWinsCard'
 import BrowserNotifCard from '@/components/dashboard/BrowserNotifCard'
 import OnboardingCard from '@/components/dashboard/OnboardingCard'
-import { todayISO, calcStreak } from '@/lib/utils'
+import CardProgresul from '@/components/progres/CardProgresul'
+import { calculeazaProgres, ultimeleZile } from '@/lib/progres'
+import { todayISO } from '@/lib/utils'
 import { getPhaseFromWeek, PHASE_COLORS } from '@/lib/program'
 import type { DailyReport, ProtocolFlags, AdminMessage } from '@/lib/types'
 
@@ -50,7 +52,7 @@ export default async function DashboardPage() {
     supabase.from('daily_reports').select('date, sliders').eq('user_id', user.id).gte('date', sevenDaysAgoStr),
     supabase.from('admin_messages').select('*').eq('is_active', true).lte('published_at', new Date().toISOString()).order('published_at', { ascending: false }),
     supabase.rpc('get_group_stats_last7'),
-    supabase.from('daily_reports').select('date').eq('user_id', user.id).order('date', { ascending: false }).limit(60),
+    supabase.from('daily_reports').select('date').eq('user_id', user.id).order('date', { ascending: false }).limit(400),
     supabase.from('protocol_types').select('name, drive_url').eq('is_active', true),
   ])
 
@@ -65,7 +67,15 @@ export default async function DashboardPage() {
     : (recentReports ?? [])
   const userDaysCompleted = recentFiltered.length
 
-  const streak = calcStreak(allReports ?? [], appStartDate)
+  // Seria, punctele și insignele se calculează din rapoartele care există deja.
+  // Seria e iertătoare: se rupe abia după două zile ratate la rând, nu după una.
+  const rapoarteProprii = appStartDate
+    ? (allReports ?? []).filter(r => r.date >= appStartDate)
+    : (allReports ?? [])
+  const progres = calculeazaProgres(rapoarteProprii, profile.week, today)
+  const zile14  = ultimeleZile(rapoarteProprii, today, 14)
+  const streak  = progres.serie
+  const lipsaZile = progres.zileDeLaUltima
   const groupStats = groupStatsRaw as { avg_reports: number; max_reports: number; total_users: number } | null
 
   // Filter messages to only those relevant to this cursant
@@ -136,17 +146,32 @@ export default async function DashboardPage() {
           </div>
         )}
 
-        {streak > 0 && (
-          <div className="flex items-center gap-3 bg-orange-50 border border-orange-200 rounded-2xl px-5 py-3">
-            <span className="text-2xl">🔥</span>
+        {/* Revenire, fără reproș: după trei zile lipsă, primul lucru pe care îl
+            vede omul nu e cât a pierdut, ci că tot ce a strâns îl așteaptă. */}
+        {lipsaZile !== null && lipsaZile >= 3 && (
+          <div className="bg-brand-50 border border-brand-200 rounded-2xl px-5 py-4">
+            <p className="font-semibold text-brand-800">Bine că te-ai întors.</p>
+            <p className="text-sm text-brand-700/90 mt-1 leading-relaxed">
+              {progres.insigne.length > 0
+                ? `Cele ${progres.insigne.length} insigne și ${progres.puncte} de puncte sunt tot acolo — nu se pierd. Completează azi și mergi mai departe de unde ai rămas.`
+                : 'Pauzele fac parte din drum. Completează ziua de azi și începem de aici.'}
+            </p>
+          </div>
+        )}
+
+        {!todayReport && (
+          <div className="flex items-start gap-3 bg-white border border-gray-200 rounded-2xl px-5 py-4">
+            <span className="text-2xl flex-shrink-0" aria-hidden>👇</span>
             <div>
-              <p className="font-bold text-orange-700">{streak} {streak === 1 ? 'zi' : 'zile'} consecutive</p>
-              <p className="text-xs text-orange-500">
-                {streak >= 30 ? 'Legendă! 30 de zile!' : streak >= 21 ? '21 zile — incredibil!' : streak >= 14 ? '14 zile — excelent!' : streak >= 7 ? '7 zile — bravo!' : 'Continuă streak-ul!'}
+              <p className="font-semibold text-gray-800">Un singur lucru azi</p>
+              <p className="text-sm text-gray-500 mt-0.5">
+                Completează checklistul de mai jos. Atât. Restul vine de la sine.
               </p>
             </div>
           </div>
         )}
+
+        <CardProgresul stats={progres} zile={zile14} />
 
         <BrowserNotifCard />
 

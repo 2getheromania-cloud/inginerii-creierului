@@ -18,6 +18,7 @@ const CURSANT_NAV = [
   { href: '/biblioteca', label: 'Bibliotecă' },
   { href: '/documente',  label: 'Documente' },
   { href: '/istoric',    label: 'Istoric' },
+  { href: '/progres',    label: 'Progres' },
   { href: '/resurse',    label: 'Resurse' },
   { href: '/profil',     label: 'Profil' },
 ]
@@ -32,6 +33,7 @@ const ADMIN_NAV = [
   { href: '/biblioteca',         label: 'Bibliotecă' },
   { href: '/documente',          label: 'Documente' },
   { href: '/resurse',            label: 'Resurse' },
+  { href: '/progres',            label: 'Progres' },
   { href: '/admin/notificari',   label: 'Notificări' },
   { href: '/admin/rapoarte',     label: 'Rapoarte' },
   { href: '/admin/setari',       label: 'Setări' },
