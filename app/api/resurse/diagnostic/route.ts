@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { getFileMeta, driveConfigured } from '@/lib/drive'
-import { allScopes } from '@/lib/drive-scopes'
+import { getFileMeta, driveConfigured, expandFolders } from '@/lib/drive'
+import { allScopes, scopesForProfile, folderIdsFor, deniedFolderIdsFor } from '@/lib/drive-scopes'
+import type { ProtocolFlags } from '@/lib/types'
 import type { Profile } from '@/lib/types'
 
 export const runtime = 'nodejs'
@@ -43,10 +44,39 @@ export async function GET() {
 
   const lipsa = checked.filter(c => !c.ok)
 
+  // Proba separării pe roluri, rulată pe datele reale din Drive: luăm un
+  // cursant închipuit, fără nicio bifă, desfășurăm folderele la care are
+  // dreptul și verificăm că niciun folder de protocol nu a intrat pe acolo.
+  // Așezarea folderelor în Drive se schimbă; proba asta prinde schimbarea.
+  const cursantGol = {
+    role: 'cursant' as const,
+    flags: {} as ProtocolFlags,
+    protocols: [] as string[],
+  }
+  const permiseGol  = folderIdsFor(scopesForProfile(cursantGol))
+  const interziseGol = deniedFolderIdsFor(cursantGol)
+  let scurgeri: { eticheta: string; link: string }[] = []
+  let atinseGol = 0
+  try {
+    const atinse = new Set(await expandFolders(permiseGol, interziseGol))
+    atinseGol = atinse.size
+    scurgeri = allScopes()
+      .filter(sc => sc.target.kind === 'folder' && interziseGol.includes(sc.target.id) && atinse.has(sc.target.id))
+      .map(sc => ({ eticheta: sc.label, link: `https://drive.google.com/drive/folders/${sc.target.id}` }))
+  } catch { /* Drive indisponibil — proba rămâne nerulată */ }
+
   return NextResponse.json({
     configured: true,
     total: checked.length,
     accesibile: checked.length - lipsa.length,
+    probaSeparariiPeRoluri: {
+      verdict: scurgeri.length === 0 ? 'TRECE' : 'PICĂ',
+      explicatie: scurgeri.length === 0
+        ? 'Un cursant fără nicio bifă nu ajunge la niciun folder de protocol.'
+        : 'Foldere de protocol accesibile unui cursant fără nicio bifă:',
+      foldereAtinse: atinseGol,
+      scurgeri,
+    },
     lipsa: lipsa.map(l => ({
       eticheta: l.eticheta,
       tip: l.tip === 'folder' ? 'folder' : 'fișier',

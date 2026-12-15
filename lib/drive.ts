@@ -87,9 +87,10 @@ export interface DriveFile {
 }
 
 /** Toate subfolderele (recursiv) ale rădăcinilor date, plus rădăcinile. */
-async function listDescendantFolders(roots: string[]): Promise<string[]> {
-  const seen = new Set(roots)
-  let frontier = [...roots]
+async function listDescendantFolders(roots: string[], interzise: Set<string>): Promise<string[]> {
+  const porniri = roots.filter(id => !interzise.has(id))
+  const seen = new Set(porniri)
+  let frontier = [...porniri]
 
   while (frontier.length) {
     const next: string[] = []
@@ -104,6 +105,8 @@ async function listDescendantFolders(roots: string[]): Promise<string[]> {
         supportsAllDrives: 'true', includeItemsFromAllDrives: 'true',
       })
       for (const f of data.files ?? []) {
+        // Un folder interzis oprește drumul aici: nici el, nici ce e sub el.
+        if (interzise.has(f.id)) continue
         if (!seen.has(f.id)) { seen.add(f.id); next.push(f.id) }
       }
     }
@@ -121,11 +124,22 @@ function chunked<T>(arr: T[], size: number): T[][] {
 /** Arborele de foldere se schimbă rar; îl ținem 10 minute ca să nu plătim zeci de apeluri la fiecare tastă. */
 const folderCache = new Map<string, { ids: string[]; expiresAt: number }>()
 
-export async function expandFolders(roots: string[]): Promise<string[]> {
-  const key = [...roots].sort().join(',')
+/**
+ * Folderele căutabile: rădăcinile date plus tot ce e sub ele, mai puțin
+ * subarborii din `interzise`.
+ *
+ * Fără lista a doua, un folder general care are înăuntru un folder de protocol
+ * (cum e „Protocoale bonus", care conține SIBO, Infecții și Rezistența la
+ * insulină) ar da protocoalele tuturor, oricât de strâns ar fi scris dreptul în
+ * drive-scopes. Interdicția bate permisiunea: dacă un folder e interzis,
+ * degeaba e părintele lui permis.
+ */
+export async function expandFolders(roots: string[], interzise: string[] = []): Promise<string[]> {
+  const nu = new Set(interzise)
+  const key = `${[...roots].sort().join(',')}|${Array.from(nu).sort().join(',')}`
   const hit = folderCache.get(key)
   if (hit && hit.expiresAt > Date.now()) return hit.ids
-  const ids = await listDescendantFolders(roots)
+  const ids = await listDescendantFolders(roots, nu)
   folderCache.set(key, { ids, expiresAt: Date.now() + 10 * 60_000 })
   return ids
 }
@@ -135,9 +149,10 @@ export async function searchInFolders(
   term: string,
   roots: string[],
   limit = 40,
+  interzise: string[] = [],
 ): Promise<DriveFile[]> {
   if (!term.trim() || !roots.length) return []
-  const folders = await expandFolders(roots)
+  const folders = await expandFolders(roots, interzise)
   const safe = term.replace(/\\/g, '\\\\').replace(/'/g, "\\'")
 
   const results = new Map<string, DriveFile>()
@@ -235,8 +250,13 @@ export async function getFileMeta(id: string): Promise<DriveFile> {
  * Fără asta, oricine ar putea cere orice id de fișier pe care contul de
  * serviciu îl vede — inclusiv din afara programelor.
  */
-export async function fileIsUnder(fileId: string, roots: string[]): Promise<boolean> {
-  const allowed = new Set(await expandFolders(roots))
+export async function fileIsUnder(
+  fileId: string,
+  roots: string[],
+  interzise: string[] = [],
+): Promise<boolean> {
+  const nu = new Set(interzise)
+  const allowed = new Set(await expandFolders(roots, interzise))
   const visited = new Set<string>()
   let frontier = [fileId]
 
@@ -245,10 +265,14 @@ export async function fileIsUnder(fileId: string, roots: string[]): Promise<bool
     for (const id of frontier) {
       if (visited.has(id)) continue
       visited.add(id)
+      // Drumul care trece printr-un folder interzis nu mai duce nicăieri, chiar
+      // dacă mai sus de el stă un folder permis.
+      if (nu.has(id)) continue
       if (allowed.has(id)) return true
       try {
         const meta = await getFileMeta(id)
         for (const p of meta.parents ?? []) {
+          if (nu.has(p)) continue
           if (allowed.has(p)) return true
           parents.push(p)
         }

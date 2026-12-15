@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { searchInFolders, searchStandaloneFiles, driveConfigured, DriveNotConfigured } from '@/lib/drive'
-import { scopesForProfile, folderIdsFor, fileIdsFor } from '@/lib/drive-scopes'
+import { scopesForProfile, folderIdsFor, fileIdsFor, deniedFolderIdsFor } from '@/lib/drive-scopes'
 import type { Profile } from '@/lib/types'
 
 export const runtime = 'nodejs'
@@ -26,6 +26,7 @@ export async function GET(req: NextRequest) {
   if (profile.active === false) return NextResponse.json({ error: 'Cont inactiv' }, { status: 403 })
 
   const scopes = scopesForProfile(profile)
+  const interzise = deniedFolderIdsFor(profile)
 
   if (term.length < 2) {
     return NextResponse.json({
@@ -47,7 +48,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const [inFolders, standalone] = await Promise.all([
-      searchInFolders(term, folderIdsFor(scopes), 40),
+      searchInFolders(term, folderIdsFor(scopes), 40, interzise),
       searchStandaloneFiles(term, fileIdsFor(scopes)),
     ])
 

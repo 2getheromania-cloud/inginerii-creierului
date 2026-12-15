@@ -4,7 +4,7 @@ import {
   getFileMeta, fileIsUnder, fetchFileContent,
   servedMimeType, servedFileName, driveConfigured,
 } from '@/lib/drive'
-import { scopesForProfile, folderIdsFor, fileIdsFor } from '@/lib/drive-scopes'
+import { scopesForProfile, folderIdsFor, fileIdsFor, deniedFolderIdsFor } from '@/lib/drive-scopes'
 import type { Profile } from '@/lib/types'
 
 export const runtime = 'nodejs'
@@ -38,10 +38,11 @@ export async function GET(req: NextRequest, ctx: { params: { id: string } }) {
   const scopes = scopesForProfile(profile)
   const allowedFolders = folderIdsFor(scopes)
   const allowedFiles = new Set(fileIdsFor(scopes))
+  const interzise = deniedFolderIdsFor(profile)
 
   try {
     // Ori e un fișier răzleț la care are dreptul, ori stă sub un folder permis.
-    if (!allowedFiles.has(id) && !(await fileIsUnder(id, allowedFolders))) {
+    if (!allowedFiles.has(id) && !(await fileIsUnder(id, allowedFolders, interzise))) {
       return NextResponse.json({ error: 'Fișierul nu face parte din resursele tale.' }, { status: 403 })
     }
 

@@ -117,6 +117,25 @@ export function scopesForProfile(profile: Pick<Profile, 'role' | 'flags' | 'prot
   })
 }
 
+/**
+ * Folderele pe care profilul ăsta NU are voie să le vadă.
+ *
+ * Nu e același lucru cu „ce nu i-am dat": un folder de protocol poate sta
+ * înăuntrul unui folder general — „Protocoale bonus" conține chiar acum SIBO,
+ * Infecții și Rezistența la insulină — iar căutarea coboară recursiv. Fără
+ * lista asta, dreptul scris aici ar fi anulat de felul în care sunt așezate
+ * folderele în Drive, și s-ar schimba din nou de fiecare dată când cineva mută
+ * un folder. Așa, interdicția e explicită și ține indiferent de așezare.
+ */
+export function deniedFolderIdsFor(
+  profile: Pick<Profile, 'role' | 'flags' | 'protocols'>,
+): string[] {
+  const permise = new Set(folderIdsFor(scopesForProfile(profile)))
+  return allScopes()
+    .filter(s => s.target.kind === 'folder' && !permise.has(s.target.id))
+    .map(s => s.target.id)
+}
+
 export function folderIdsFor(scopes: DriveScope[]): string[] {
   return scopes.filter(s => s.target.kind === 'folder').map(s => s.target.id)
 }
