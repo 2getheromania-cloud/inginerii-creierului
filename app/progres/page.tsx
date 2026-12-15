@@ -9,11 +9,14 @@ import { todayISO } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
 
-/** Prenumele, atât. Panoul e al grupului, nu o listă de nume complete. */
-function prenume(nume: string | null, email: string): string {
+/**
+ * Prenumele, atât. Panoul e al grupului, nu o listă de nume complete — și
+ * cine n-a pus un nume rămâne „Cursant", nu bucata din față a adresei lui de
+ * email, care ar ajunge altfel sub ochii tuturor.
+ */
+function prenume(nume: string | null): string {
   const n = (nume ?? '').trim()
-  if (n) return n.split(/\s+/)[0]
-  return email.split('@')[0]
+  return n ? n.split(/\s+/)[0] : 'Cursant'
 }
 
 /** PostgREST întoarce maximum o mie de rânduri odată; le luăm pe toate. */
@@ -44,7 +47,7 @@ export default async function ProgresPage() {
   const db = createServiceClient()
 
   const [{ data: profiluri }, rapoarte] = await Promise.all([
-    db.from('profiles').select('id, name, email, role, week, active'),
+    db.from('profiles').select('id, name, role, week, active'),
     toateRapoartele(db),
   ])
 
@@ -58,12 +61,12 @@ export default async function ProgresPage() {
   type Rand = { id: string; nume: string; stats: StatsProgres; euSunt: boolean }
 
   const randuri: Rand[] = ((profiluri ?? []) as {
-    id: string; name: string | null; email: string; role: string; week: number; active: boolean | null
+    id: string; name: string | null; role: string; week: number; active: boolean | null
   }[])
     .filter(p => p.role !== 'admin' && p.active !== false)
     .map(p => ({
       id: p.id,
-      nume: prenume(p.name, p.email),
+      nume: prenume(p.name),
       stats: calculeazaProgres(peOm.get(p.id) ?? [], p.week ?? 1, azi),
       euSunt: p.id === user.id,
     }))
