@@ -25,6 +25,7 @@ const CURSANT_NAV = [
 
 const ADMIN_NAV = [
   { href: '/admin',              label: 'Cursanți' },
+  { href: '/admin/tabla',        label: 'Tabla' },
   { href: '/curs',               label: 'Cursul' },
   { href: '/chat',               label: 'Comunitate' },
   { href: '/mesaje',             label: 'Mesaje' },
