@@ -75,6 +75,12 @@ export default async function ProgresPage() {
   const aleMele = calculeazaProgres(peOm.get(user.id) ?? [], profile.week ?? 1, azi)
   const zile = ultimeleZile(peOm.get(user.id) ?? [], azi, 14)
 
+  // Cine n-a raportat nicio zi nu primește un rând al lui: treizeci de rânduri
+  // identice „Cursant · 0 puncte" nu arată grupul, îl ascund. Rămân la final,
+  // într-o linie, ca panoul să fie tot al tuturor.
+  const pornite = randuri.filter(r => r.stats.total > 0 || r.euSunt)
+  const nepornite = randuri.length - pornite.length
+
   const totalPuncteGrup = randuri.reduce((s, r) => s + r.stats.puncte, 0)
   const totalZileGrup = randuri.reduce((s, r) => s + r.stats.total, 0)
   const cuInsigne = randuri.filter(r => r.stats.insigne.length > 0).length
@@ -115,7 +121,7 @@ export default async function ProgresPage() {
             <p className="text-xs text-gray-400 mt-0.5">În ordine alfabetică, nu după punctaj.</p>
           </div>
           <ul className="divide-y divide-gray-50">
-            {randuri.map(r => (
+            {pornite.map(r => (
               <li
                 key={r.id}
                 className={`flex items-center gap-3 px-5 py-3 ${r.euSunt ? 'bg-aur-50/60' : ''}`}
@@ -142,6 +148,13 @@ export default async function ProgresPage() {
               </li>
             ))}
           </ul>
+          {nepornite > 0 && (
+            <p className="px-5 py-3 text-sm text-gray-400 border-t border-gray-50">
+              {nepornite === 1
+                ? 'Încă un cursant n-a început.'
+                : `Încă ${nepornite} de cursanți n-au început.`}
+            </p>
+          )}
           {randuri.length === 0 && (
             <p className="px-5 py-8 text-sm text-gray-500">Încă nu e nimeni în grup.</p>
           )}
