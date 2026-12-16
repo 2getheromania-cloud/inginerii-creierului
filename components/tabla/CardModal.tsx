@@ -134,9 +134,11 @@ export default function CardModal(p: Props) {
   }
   async function deschide(a: TAttachment) {
     if (a.storage_path) {
+      // fereastra se deschide imediat (în clic), altfel browserele o blochează ca pop-up
+      const w = window.open('about:blank', '_blank')
       const { data, error } = await supabase.storage.from('tabla').createSignedUrl(a.storage_path, 600)
-      if (error || !data) return setEroare(error?.message ?? 'Nu am putut deschide fișierul.')
-      window.open(data.signedUrl, '_blank', 'noopener')
+      if (error || !data) { w?.close(); return setEroare(error?.message ?? 'Nu am putut deschide fișierul.') }
+      if (w) { w.opener = null; w.location.href = data.signedUrl } else window.location.href = data.signedUrl
     } else if (a.url) window.open(a.url, '_blank', 'noopener')
   }
   async function stergeAtasament(a: TAttachment) {

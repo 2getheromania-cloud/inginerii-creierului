@@ -186,7 +186,7 @@ export default function TablaClient({ board, boards, cursanti, admini, userId }:
   const cardCurent = cards.find(c => c.id === cardDeschis) ?? null
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)] min-h-0">
+    <div className="flex flex-col flex-1 min-h-0">
       {/* bara de sus */}
       <div className="flex flex-wrap items-center gap-3 px-4 py-3 bg-white border-b border-gray-100">
         <h1 className="text-xl font-bold text-gray-900">{board.name}</h1>
@@ -277,9 +277,8 @@ export default function TablaClient({ board, boards, cursanti, admini, userId }:
                             </div>
                           </div>
                           {cursant && (
-                            <div className="px-3 pb-1 flex gap-3 text-xs">
+                            <div className="px-3 pb-1 text-xs">
                               <Link href={`/admin/cursant/${cursant.id}`} className="text-sky-700 hover:underline">👤 Fișa cursantului</Link>
-                              <Link href={`/documente?user=${cursant.id}`} className="text-sky-700 hover:underline">📁 Documente</Link>
                             </div>
                           )}
 
