@@ -27,7 +27,7 @@ export interface StareTraseu {
   facut_la: string
 }
 
-export type StarePas = 'facut' | 'sarit' | 'intarziat' | 'scadent' | 'urmeaza'
+export type StarePas = 'facut' | 'sarit' | 'intarziat' | 'scadent' | 'urmeaza' | 'fara_start'
 
 export interface PasCalculat {
   pas: PasTraseu
@@ -87,8 +87,11 @@ export function calculeazaTraseu(
         }
       }
 
+      // Fără dată de start nu există calendar: pasul nu „urmează", pur și
+      // simplu nu e programat. Altfel lista de cursanți ar arăta un termen
+      // care nu există.
       if (!appStartDate) {
-        return { pas, stare: 'urmeaza' as StarePas, scadent_la: null, intarziere: 0, nota: '', facut_la: null, facut_de: null }
+        return { pas, stare: 'fara_start' as StarePas, scadent_la: null, intarziere: 0, nota: '', facut_la: null, facut_de: null }
       }
 
       const scadenta = dataPasului(appStartDate, pas.zi_offset)
@@ -117,6 +120,7 @@ export function pasulCurent(traseu: PasCalculat[]): PasCalculat | null {
     traseu.find(p => p.stare === 'intarziat') ??
     traseu.find(p => p.stare === 'scadent') ??
     traseu.find(p => p.stare === 'urmeaza') ??
+    traseu.find(p => p.stare === 'fara_start') ??
     null
   )
 }
@@ -127,6 +131,7 @@ export function etichetaStare(p: PasCalculat): string {
     case 'sarit': return 'nu se aplică'
     case 'intarziat': return p.intarziere === 1 ? 'întârziat o zi' : `întârziat ${p.intarziere} zile`
     case 'scadent': return 'azi'
+    case 'fara_start': return 'fără dată de start'
     default: return 'urmează'
   }
 }

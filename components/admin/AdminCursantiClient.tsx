@@ -16,6 +16,7 @@ const CULORI_PAS: Record<string, string> = {
   intarziat: 'bg-rose-100 text-rose-700',
   scadent: 'bg-amber-100 text-amber-800',
   urmeaza: 'bg-gray-100 text-gray-500',
+  fara_start: 'bg-sky-100 text-sky-700',
 }
 
 export default function AdminCursantiClient({
