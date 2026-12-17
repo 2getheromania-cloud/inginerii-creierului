@@ -48,6 +48,8 @@ export async function POST(req: NextRequest) {
   const file = form.get('file') as File | null
   const targetId = (form.get('user_id') as string | null) ?? user.id
   const isGlobalReq = form.get('is_global') === 'true'
+  // PFI-ul e un document unic pe cursant: se înlocuiește, nu se adaugă.
+  const estePfi = form.get('kind') === 'pfi'
 
   if (!file || file.size === 0) return NextResponse.json({ error: 'Niciun fișier selectat.' }, { status: 400 })
   if (file.size > MAX_BYTES) return NextResponse.json({ error: 'Fișierul depășește 10 MB.' }, { status: 400 })
@@ -56,6 +58,8 @@ export async function POST(req: NextRequest) {
   const isAdmin = profile?.role === 'admin'
   if (targetId !== user.id && !isAdmin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   const isGlobal = isAdmin && isGlobalReq
+  // Un cursant nu-și pune singur PFI-ul.
+  if (estePfi && !isAdmin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
   const filePath = `${targetId}/${Date.now()}_${safeName}`
@@ -70,18 +74,68 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: `Storage: ${storageErr.message}` }, { status: 500 })
   }
 
-  const { data: doc, error: dbErr } = await service()
-    .from('documents')
-    .insert({
-      user_id: targetId,
-      name: file.name,
-      file_path: filePath,
-      size_bytes: file.size,
-      uploaded_by: user.id,
-      is_global: isGlobal,
+  // PFI: dacă există deja unul, rândul rămâne același — ca să nu se schimbe
+  // linkul pe care îl are cursantul — iar fișierul vechi trece în istoric.
+  type PfiExistent = { id: string; version: number; name: string; file_path: string; size_bytes: number | null }
+  let pfiExistent: PfiExistent | null = null
+  if (estePfi) {
+    const { data } = await service()
+      .from('documents')
+      .select('id, version, name, file_path, size_bytes')
+      .eq('user_id', targetId)
+      .eq('kind', 'pfi')
+      .maybeSingle()
+    pfiExistent = (data as PfiExistent | null) ?? null
+  }
+
+  let doc: Record<string, unknown> | null = null
+  let dbErr: { message: string } | null = null
+
+  if (pfiExistent) {
+    const { error: versErr } = await service().from('document_versions').insert({
+      document_id: pfiExistent.id,
+      version: pfiExistent.version,
+      name: pfiExistent.name,
+      file_path: pfiExistent.file_path,
+      size_bytes: pfiExistent.size_bytes,
+      replaced_by: user.id,
     })
-    .select()
-    .single()
+    if (versErr) {
+      await service().storage.from('documents').remove([filePath])
+      return NextResponse.json({ error: `Istoric: ${versErr.message}` }, { status: 500 })
+    }
+    const r = await service()
+      .from('documents')
+      .update({
+        name: file.name,
+        file_path: filePath,
+        size_bytes: file.size,
+        uploaded_by: user.id,
+        version: pfiExistent.version + 1,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', pfiExistent.id)
+      .select()
+      .single()
+    doc = r.data
+    dbErr = r.error
+  } else {
+    const r = await service()
+      .from('documents')
+      .insert({
+        user_id: targetId,
+        name: file.name,
+        file_path: filePath,
+        size_bytes: file.size,
+        uploaded_by: user.id,
+        is_global: isGlobal,
+        kind: estePfi ? 'pfi' : 'general',
+      })
+      .select()
+      .single()
+    doc = r.data
+    dbErr = r.error
+  }
 
   if (dbErr) {
     // Clean up orphaned storage object
@@ -98,7 +152,11 @@ export async function POST(req: NextRequest) {
           await sendPushToUser(c.id, { title: 'Bibliotecă', body: `Document nou: ${file.name}`, url: '/documente' })
         }
       } else if (targetId !== user.id) {
-        await sendPushToUser(targetId, { title: 'Document nou pentru tine', body: file.name, url: '/documente' })
+        await sendPushToUser(targetId, {
+          title: pfiExistent ? 'PFI-ul tău a fost actualizat' : 'Document nou pentru tine',
+          body: file.name,
+          url: '/documente',
+        })
       }
     } catch (e) { console.error('[PUSH] document:', e) }
   })())

@@ -23,6 +23,15 @@ interface Preview {
   previewError?: boolean
 }
 
+interface VersiunePfi {
+  id: string
+  version: number
+  name: string
+  size_bytes: number | null
+  replaced_at: string
+  url: string | null
+}
+
 const fmtSize = (b: number) =>
   b < 1024 * 1024 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`
 
@@ -142,6 +151,9 @@ export default function DocumenteClient({ userId, isAdmin, targetUserId, cursant
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isGlobal, setIsGlobal] = useState(false)
+  const [estePfi, setEstePfi] = useState(false)
+  // Versiunile anterioare ale unui PFI, aduse la cerere, doar pentru echipă.
+  const [versiuni, setVersiuni] = useState<Record<string, VersiunePfi[] | 'incarc'>>({})
   const [preview, setPreview] = useState<Preview | null>(null)
   const [loadingPreviewId, setLoadingPreviewId] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -155,6 +167,8 @@ export default function DocumenteClient({ userId, isAdmin, targetUserId, cursant
 
   const targetId = targetUserId ?? userId
   const showGlobalControls = isAdmin && !targetUserId
+  // PFI-ul se încarcă pentru un cursant anume, din pagina lui.
+  const showPfiControl = isAdmin && !!targetUserId
 
   useEffect(() => {
     const params = targetId !== userId ? `?user_id=${targetId}` : ''
@@ -201,17 +215,38 @@ export default function DocumenteClient({ userId, isAdmin, targetUserId, cursant
     form.append('file', file)
     form.append('user_id', targetId)
     if (showGlobalControls && isGlobal) form.append('is_global', 'true')
+    if (showPfiControl && estePfi) form.append('kind', 'pfi')
 
     try {
       const res = await fetch('/api/documents', { method: 'POST', body: form })
       const data = await res.json()
       if (!res.ok) { setError(data.error ?? 'Eroare la încărcare.'); return }
-      setDocuments(prev => [data as Document, ...prev])
+      const doc = data as Document
+      // Un PFI actualizat vine cu id-ul vechi: îl înlocuim, nu-l adăugăm.
+      setDocuments(prev =>
+        prev.some(d => d.id === doc.id)
+          ? prev.map(d => (d.id === doc.id ? doc : d))
+          : [doc, ...prev]
+      )
     } catch {
       setError('Eroare de rețea. Încearcă din nou.')
     } finally {
       setUploading(false)
       if (fileRef.current) fileRef.current.value = ''
+    }
+  }
+
+  async function arataVersiuni(doc: Document) {
+    if (versiuni[doc.id]) { setVersiuni(prev => { const n = { ...prev }; delete n[doc.id]; return n }) ; return }
+    setVersiuni(prev => ({ ...prev, [doc.id]: 'incarc' }))
+    try {
+      const res = await fetch(`/api/documents/${doc.id}/versiuni`)
+      const data = await res.json()
+      if (!res.ok) { setError(data.error ?? 'Nu am putut aduce versiunile.'); setVersiuni(prev => { const n = { ...prev }; delete n[doc.id]; return n }); return }
+      setVersiuni(prev => ({ ...prev, [doc.id]: data as VersiunePfi[] }))
+    } catch {
+      setError('Eroare de rețea la versiuni.')
+      setVersiuni(prev => { const n = { ...prev }; delete n[doc.id]; return n })
     }
   }
 
@@ -326,6 +361,23 @@ export default function DocumenteClient({ userId, isAdmin, targetUserId, cursant
             </label>
           )}
 
+          {showPfiControl && (
+            <label className="flex items-start gap-2 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={estePfi}
+                onChange={e => setEstePfi(e.target.checked)}
+                className="w-4 h-4 mt-0.5 accent-brand-600"
+              />
+              <span className="text-sm text-gray-600">
+                Acesta este PFI-ul cursantului
+                <span className="block text-xs text-gray-400">
+                  Înlocuiește PFI-ul de dinainte, pe același link. Versiunea veche rămâne pentru echipă.
+                </span>
+              </span>
+            </label>
+          )}
+
           {showGlobalControls && cursanti.length > 0 && (
             <div className="pt-2 border-t border-gray-100">
               <button
@@ -404,11 +456,18 @@ export default function DocumenteClient({ userId, isAdmin, targetUserId, cursant
                           {doc.file_path.includes('drive.google.com') ? 'Drive' : 'Link'}
                         </span>
                       )}
+                      {doc.kind === 'pfi' && (
+                        <span className="flex-shrink-0 text-[10px] font-semibold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">
+                          PFI{doc.version && doc.version > 1 ? ` · v${doc.version}` : ''}
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-gray-400 whitespace-nowrap mt-0.5">
                       {doc.size_bytes ? fmtSize(doc.size_bytes) : ''}
                       {doc.size_bytes ? ' · ' : ''}
-                      {new Date(doc.created_at).toLocaleDateString('ro-RO')}
+                      {doc.kind === 'pfi' && doc.updated_at && doc.version && doc.version > 1
+                        ? `actualizat ${new Date(doc.updated_at).toLocaleDateString('ro-RO')}`
+                        : new Date(doc.created_at).toLocaleDateString('ro-RO')}
                     </p>
                   </div>
                 </div>
@@ -457,7 +516,40 @@ export default function DocumenteClient({ userId, isAdmin, targetUserId, cursant
                       Șterge
                     </button>
                   )}
+                  {isAdmin && doc.kind === 'pfi' && (doc.version ?? 1) > 1 && (
+                    <button
+                      onClick={() => arataVersiuni(doc)}
+                      className="text-xs py-1 px-3 rounded-lg border border-amber-200 text-amber-700 hover:bg-amber-50 transition-colors"
+                    >
+                      {versiuni[doc.id] ? 'Ascunde versiunile' : `Versiuni anterioare (${(doc.version ?? 1) - 1})`}
+                    </button>
+                  )}
                 </div>
+
+                {isAdmin && versiuni[doc.id] && (
+                  <div className="rounded-lg bg-amber-50 border border-amber-100 px-3 py-2">
+                    {versiuni[doc.id] === 'incarc' ? (
+                      <p className="text-xs text-amber-800">Se încarcă…</p>
+                    ) : (
+                      <ul className="space-y-1">
+                        {(versiuni[doc.id] as VersiunePfi[]).map(v => (
+                          <li key={v.id} className="text-xs text-amber-900 flex flex-wrap items-baseline gap-x-2">
+                            <span className="font-semibold">v{v.version}</span>
+                            <span className="break-all">{v.name}</span>
+                            <span className="text-amber-700">
+                              înlocuit {new Date(v.replaced_at).toLocaleDateString('ro-RO')}
+                            </span>
+                            {v.url && (
+                              <a href={v.url} target="_blank" rel="noopener noreferrer" className="underline">
+                                deschide
+                              </a>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>

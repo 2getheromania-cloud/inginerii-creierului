@@ -163,6 +163,10 @@ export interface Document {
   uploaded_by: string
   is_global: boolean
   created_at: string
+  /** 'pfi' = documentul unic al cursantului, care se înlocuiește în loc să se adauge. */
+  kind?: 'general' | 'pfi'
+  version?: number
+  updated_at?: string
 }
 
 export interface Conversation {

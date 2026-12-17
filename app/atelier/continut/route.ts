@@ -2,6 +2,7 @@
 
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { getOrCreateProfile } from '@/lib/supabase/profile'
 import { areAccesLaAtelier } from '@/lib/atelier/acces'
 import ATELIER_HTML from '@/lib/atelier/continut'
 
@@ -12,8 +13,11 @@ export async function GET(req: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user || !areAccesLaAtelier(user.email)) {
-    return NextResponse.redirect(new URL(user ? '/dashboard' : '/', req.url))
+  if (!user) return NextResponse.redirect(new URL('/', req.url))
+
+  const profile = await getOrCreateProfile(user.id, user.email!)
+  if (!areAccesLaAtelier(user.email, profile?.role)) {
+    return NextResponse.redirect(new URL('/dashboard', req.url))
   }
   return new NextResponse(ATELIER_HTML, {
     headers: {
