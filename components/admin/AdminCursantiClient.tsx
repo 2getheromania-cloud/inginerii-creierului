@@ -10,14 +10,24 @@ import type { AdminStats, ProtocolFlags, ProgramPhase } from '@/lib/types'
 type StatusFilter = 'all' | 'active' | 'inactive'
 const ALL_PHASES: ProgramPhase[] = ['Detox 21', 'Tranziție', 'Faza 1', 'Faza 2', 'Faza 3', 'Faza 4']
 
+interface PasCurentAfisat { nume: string; eticheta: string; stare: string }
+
+const CULORI_PAS: Record<string, string> = {
+  intarziat: 'bg-rose-100 text-rose-700',
+  scadent: 'bg-amber-100 text-amber-800',
+  urmeaza: 'bg-gray-100 text-gray-500',
+}
+
 export default function AdminCursantiClient({
   cursanti,
   total,
   myId,
+  pasCurent = {},
 }: {
   cursanti: AdminStats[]
   total: number
   myId: string
+  pasCurent?: Record<string, PasCurentAfisat>
 }) {
   const router = useRouter()
 
@@ -207,6 +217,7 @@ export default function AdminCursantiClient({
               <th className="text-left px-4 py-3">Cursant</th>
               <th className="text-left px-4 py-3">Fază / Săpt.</th>
               <th className="text-left px-4 py-3">Protocoale</th>
+              <th className="text-left px-4 py-3">Pas curent</th>
               <th className="text-left px-4 py-3 hidden lg:table-cell">Onboarding</th>
               <th className="text-left px-4 py-3">Ultimul raport</th>
               <th className="text-left px-4 py-3">Ultimele 30z</th>
@@ -255,6 +266,18 @@ export default function AdminCursantiClient({
                           <span key={p} className="badge bg-amber-100 text-amber-700 text-xs">{p}</span>
                         ))}
                     </div>
+                  </td>
+                  <td className="px-4 py-4">
+                    {pasCurent[c.id] ? (
+                      <div className="max-w-[14rem]">
+                        <p className="text-sm text-gray-800 leading-snug">{pasCurent[c.id].nume}</p>
+                        <span className={cn('badge text-xs mt-1', CULORI_PAS[pasCurent[c.id].stare] ?? 'bg-gray-100 text-gray-500')}>
+                          {pasCurent[c.id].eticheta}
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-gray-400">—</span>
+                    )}
                   </td>
                   <td className="px-4 py-4 hidden lg:table-cell">
                     <span className={`badge text-xs ${c.onboarding_completed ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-400'}`}>
