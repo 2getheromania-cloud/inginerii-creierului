@@ -47,6 +47,10 @@ export default function CardModal(p: Props) {
   const [etichetaNoua, setEtichetaNoua] = useState({ name: '', color: 'green' })
   const [incarc, setIncarc] = useState(false)
   const [eroare, setEroare] = useState<string | null>(null)
+  // Stegulețul de verificare: nota cu care se cere și răspunsul cu care se închide.
+  const [notaVerif, setNotaVerif] = useState('')
+  const [raspunsVerif, setRaspunsVerif] = useState('')
+  const [panouVerif, setPanouVerif] = useState(false)
 
   const adminDupaId = useMemo(() => Object.fromEntries(p.admini.map(a => [a.id, a])), [p.admini])
 
@@ -73,6 +77,53 @@ export default function CardModal(p: Props) {
     p.onCardChange({ ...card, ...campuri })
     const { error } = await supabase.from('tabla_cards').update(campuri).eq('id', card.id)
     if (error) setEroare(error.message)
+  }
+
+  // ── stegulețul de verificare
+  // Sarah și Ioana marchează interpretarea aici, în loc să o ducă direct la
+  // client. Cardul intră în lista din /admin/verificari până primește răspuns.
+  async function cereVerificare() {
+    const nota = notaVerif.trim()
+    setPanouVerif(false)
+    setNotaVerif('')
+    await actualizeaza({
+      review_state: 'pending',
+      review_note: nota,
+      review_requested_by: p.userId,
+      review_requested_at: new Date().toISOString(),
+      review_reply: '',
+      reviewed_by: null,
+      reviewed_at: null,
+    })
+    // Emailul către administrator e separat: dacă pică, stegulețul rămâne pus.
+    try {
+      await fetch('/api/tabla/verificare', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cardId: card.id, titlu: card.title, nota }),
+      })
+    } catch {
+      /* lista din aplicație rămâne sursa sigură */
+    }
+  }
+
+  async function raspundeVerificare() {
+    await actualizeaza({
+      review_state: 'done',
+      review_reply: raspunsVerif.trim(),
+      reviewed_by: p.userId,
+      reviewed_at: new Date().toISOString(),
+    })
+    setRaspunsVerif('')
+  }
+
+  async function retrageVerificare() {
+    await actualizeaza({
+      review_state: 'none',
+      review_note: '',
+      review_requested_by: null,
+      review_requested_at: null,
+    })
   }
 
   // ── checklist
@@ -399,6 +450,77 @@ export default function CardModal(p: Props) {
                 {p.admini.map(a => <option key={a.id} value={a.id}>{numePersoana(a)}</option>)}
               </select>
             </label>
+
+            {/* stegulețul de verificare */}
+            {card.review_state === 'none' && (
+              <>
+                <button
+                  onClick={() => setPanouVerif(!panouVerif)}
+                  className="w-full text-left bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg px-3 py-1.5"
+                >
+                  🚩 Cere verificarea
+                </button>
+                {panouVerif && (
+                  <div className="bg-white rounded-lg p-2 space-y-1.5 shadow">
+                    <textarea
+                      value={notaVerif}
+                      onChange={e => setNotaVerif(e.target.value)}
+                      rows={3}
+                      placeholder="Ce ai interpretat și ce vrei confirmat (opțional)"
+                      className="w-full text-xs border border-gray-200 rounded px-2 py-1"
+                    />
+                    <button onClick={cereVerificare} className="w-full text-xs bg-amber-600 text-white rounded px-2 py-1">
+                      Trimite la verificare
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+
+            {card.review_state === 'pending' && (
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-2.5 space-y-2">
+                <p className="text-xs font-semibold text-amber-900">🚩 Așteaptă verificare</p>
+                <p className="text-[11px] text-amber-800">
+                  Cerut de {numePersoana(p.admini.find(a => a.id === card.review_requested_by)) || 'cineva din echipă'}
+                  {card.review_requested_at && ` · ${new Date(card.review_requested_at).toLocaleDateString('ro-RO')}`}
+                </p>
+                {card.review_note && (
+                  <p className="text-xs text-amber-900 whitespace-pre-wrap bg-white/70 rounded px-2 py-1">{card.review_note}</p>
+                )}
+                <textarea
+                  value={raspunsVerif}
+                  onChange={e => setRaspunsVerif(e.target.value)}
+                  rows={3}
+                  placeholder="Răspunsul tău"
+                  className="w-full text-xs border border-amber-200 rounded px-2 py-1"
+                />
+                <button onClick={raspundeVerificare} className="w-full text-xs bg-emerald-600 text-white rounded px-2 py-1">
+                  Răspunde și închide
+                </button>
+                <button onClick={retrageVerificare} className="w-full text-xs text-amber-800 hover:underline">
+                  Retrage cererea
+                </button>
+              </div>
+            )}
+
+            {card.review_state === 'done' && (
+              <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 space-y-2">
+                <p className="text-xs font-semibold text-emerald-900">✓ Verificat</p>
+                <p className="text-[11px] text-emerald-800">
+                  {numePersoana(p.admini.find(a => a.id === card.reviewed_by)) || 'Administrator'}
+                  {card.reviewed_at && ` · ${new Date(card.reviewed_at).toLocaleDateString('ro-RO')}`}
+                </p>
+                {card.review_reply && (
+                  <p className="text-xs text-emerald-900 whitespace-pre-wrap bg-white/70 rounded px-2 py-1">{card.review_reply}</p>
+                )}
+                <button
+                  onClick={() => { setPanouVerif(true); retrageVerificare() }}
+                  className="w-full text-xs text-emerald-800 hover:underline"
+                >
+                  Cere din nou
+                </button>
+              </div>
+            )}
 
             <label className={`block bg-gray-200 hover:bg-gray-300 rounded-lg px-3 py-1.5 cursor-pointer ${incarc ? 'opacity-50' : ''}`}>
               📎 {incarc ? 'Se încarcă…' : 'Încarcă fișier'}

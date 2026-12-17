@@ -26,6 +26,7 @@ const CURSANT_NAV = [
 const ADMIN_NAV = [
   { href: '/admin',              label: 'Cursanți' },
   { href: '/admin/tabla',        label: 'Tabla' },
+  { href: '/admin/verificari',   label: 'Verificări' },
   { href: '/curs',               label: 'Cursul' },
   { href: '/chat',               label: 'Comunitate' },
   { href: '/mesaje',             label: 'Mesaje' },
@@ -151,9 +152,9 @@ export default function Navbar({ profile }: { profile: Profile }) {
     href: isAdmin || are7Etape ? '/cele-7-etape' : PAGINA_VANZARE_7_ETAPE,
     label: 'Cele 7 Etape',
   }
-  // „Atelierul de luni" apare doar contului din lib/atelier/acces.ts.
+  // „Atelierul de luni" apare adminilor și conturilor din lib/atelier/acces.ts.
   const baza = (isAdmin ? ADMIN_NAV : CURSANT_NAV).filter(
-    item => item.href !== '/atelier' || areAccesLaAtelier(profile.email)
+    item => item.href !== '/atelier' || areAccesLaAtelier(profile.email, profile.role)
   )
   // „Cartea" apare doar conturilor din lista din lib/books.ts.
   const tabCarte = areAccesLaCarte(profile.id) ? [{ href: PAGINA_CARTII, label: 'Cartea' }] : []

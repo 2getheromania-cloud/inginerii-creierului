@@ -4,10 +4,20 @@ export interface TList {
   profile_id: string | null; archived: boolean
 }
 export interface TLabel { id: string; board_id: string; name: string; color: string }
+export type StareVerificare = 'none' | 'pending' | 'done'
+
 export interface TCard {
   id: string; list_id: string; title: string; description: string; position: number
   due: string | null; due_done: boolean; label_ids: string[]; assignee_id: string | null
   archived: boolean; trello_url: string | null; created_at: string; updated_at: string
+  /** Stegulețul de verificare: cine a cerut-o, ce a întrebat, ce s-a răspuns. */
+  review_state: StareVerificare
+  review_note: string
+  review_requested_by: string | null
+  review_requested_at: string | null
+  review_reply: string
+  reviewed_by: string | null
+  reviewed_at: string | null
 }
 export interface TChecklistItem { id: string; card_id: string; text: string; done: boolean; position: number }
 export interface TComment { id: string; card_id: string; author_id: string | null; body: string; created_at: string }

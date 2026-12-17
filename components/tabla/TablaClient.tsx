@@ -308,6 +308,11 @@ export default function TablaClient({ board, boards, cursanti, admini, userId }:
                                           )}
                                           <p className="text-sm text-gray-800 break-words">{c.title}</p>
                                           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-gray-500">
+                                            {c.review_state === 'pending' && (
+                                              <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold" title="Așteaptă verificare">
+                                                🚩 de verificat
+                                              </span>
+                                            )}
                                             {c.due && (
                                               <span className={`px-1.5 py-0.5 rounded ${c.due_done ? 'bg-emerald-100 text-emerald-700' : intarziat ? 'bg-rose-100 text-rose-700' : 'bg-gray-100'}`}>
                                                 🕒 {new Date(c.due).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })}

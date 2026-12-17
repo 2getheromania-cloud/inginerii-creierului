@@ -22,8 +22,8 @@ export default async function PaginaAtelier() {
 
   const profile = await getOrCreateProfile(user.id, user.email!)
   if (!profile) redirect('/')
-  // Atelierul e doar pentru contul din lib/atelier/acces.ts.
-  if (!areAccesLaAtelier(user.email)) redirect('/dashboard')
+  // Atelierul e pentru admini și pentru conturile din lib/atelier/acces.ts.
+  if (!areAccesLaAtelier(user.email, profile.role)) redirect('/dashboard')
 
   return (
     <AppShell profile={profile}>
