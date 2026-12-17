@@ -13,6 +13,7 @@ export default function AdminRoleClient({ admins, myId }: Props) {
   const [loading, setLoading] = useState(false)
   const [error, setError]     = useState('')
   const [success, setSuccess] = useState('')
+  const [editez, setEditez]   = useState<{ id: string; name: string } | null>(null)
   const router = useRouter()
 
   async function callSetRole(payload: { email?: string; userId?: string; role: string }) {
@@ -41,6 +42,22 @@ export default function AdminRoleClient({ admins, myId }: Props) {
     if (!window.confirm(`Retrogradează "${name}" din admin în cursant?`)) return
     const ok = await callSetRole({ userId, role: 'cursant' })
     if (ok) { setSuccess(`${name} a fost retrogradat în cursant.`); router.refresh() }
+  }
+
+  async function salveazaNume() {
+    if (!editez) return
+    setLoading(true); setError(''); setSuccess('')
+    const res = await fetch('/api/admin/set-name', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: editez.id, name: editez.name }),
+    })
+    const data = await res.json().catch(() => ({})) as { error?: string }
+    setLoading(false)
+    if (!res.ok) { setError(data.error ?? 'Eroare.'); return }
+    setSuccess('Numele a fost salvat.')
+    setEditez(null)
+    router.refresh()
   }
 
   return (
@@ -78,9 +95,33 @@ export default function AdminRoleClient({ admins, myId }: Props) {
         <div className="divide-y divide-gray-50">
           {admins.map(a => (
             <div key={a.id} className="flex items-center justify-between px-6 py-4">
-              <div>
-                <p className="font-medium text-gray-900">{a.name || '—'}</p>
-                <p className="text-sm text-gray-400">{a.email}</p>
+              <div className="flex-1 min-w-0 mr-4">
+                {editez?.id === a.id ? (
+                  <form onSubmit={e => { e.preventDefault(); salveazaNume() }} className="flex flex-wrap gap-2 items-center">
+                    <input
+                      autoFocus
+                      className="input text-sm flex-1 min-w-[180px]"
+                      placeholder="Prenume Nume"
+                      value={editez.name}
+                      maxLength={80}
+                      onChange={e => setEditez({ id: a.id, name: e.target.value })}
+                      onKeyDown={e => { if (e.key === 'Escape') setEditez(null) }}
+                      disabled={loading}
+                    />
+                    <button type="submit" className="btn-primary text-xs" disabled={loading}>Salvează</button>
+                    <button type="button" onClick={() => setEditez(null)} className="text-xs text-gray-500 px-2">Renunță</button>
+                  </form>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <p className={`font-medium ${a.name ? 'text-gray-900' : 'text-gray-400 italic'}`}>{a.name || 'Fără nume'}</p>
+                    <button
+                      onClick={() => setEditez({ id: a.id, name: a.name ?? '' })}
+                      disabled={loading}
+                      className="text-xs text-brand-700 hover:underline"
+                    >✏️ Editează numele</button>
+                  </div>
+                )}
+                <p className="text-sm text-gray-400 truncate">{a.email}</p>
               </div>
               {a.id === myId ? (
                 <span className="badge bg-brand-100 text-brand-700 text-xs">Contul tău</span>
