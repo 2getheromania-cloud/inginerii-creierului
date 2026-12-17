@@ -94,7 +94,18 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
   const doc = await getDocAndCheck(params.id, user.id, isAdmin)
   if (!doc) return NextResponse.json({ error: 'Not found or forbidden' }, { status: 404 })
 
-  await service().storage.from('documents').remove([doc.file_path])
+  // Versiunile vechi ale unui PFI au fiecare fișierul ei. Rândurile din
+  // document_versions pleacă în cascadă odată cu documentul, dar fișierele nu —
+  // le scoatem aici, altfel rămân în storage fără să le mai vadă nimeni.
+  const { data: versiuni } = await service()
+    .from('document_versions')
+    .select('file_path')
+    .eq('document_id', params.id)
+
+  const deSters = [doc.file_path as string, ...(versiuni ?? []).map(v => v.file_path as string)]
+    .filter(p => p && !p.startsWith('http'))
+
+  if (deSters.length) await service().storage.from('documents').remove(deSters)
   const { error } = await service().from('documents').delete().eq('id', params.id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
