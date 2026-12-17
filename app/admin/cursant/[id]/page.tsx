@@ -8,6 +8,8 @@ import AdminPrivateChatClient from '@/components/admin/AdminPrivateChatClient'
 import AdminInsightCard from '@/components/admin/AdminInsightCard'
 import AccountActions from '@/components/admin/AccountActions'
 import DocumenteClient from '@/components/documente/DocumenteClient'
+import TraseuCursant from '@/components/traseu/TraseuCursant'
+import type { PasTraseu, StareTraseu } from '@/lib/traseu'
 import { formatDate } from '@/lib/utils'
 import {
   getPhaseFromWeek,
@@ -38,11 +40,21 @@ export default async function AdminCursantPage({ params }: { params: { id: strin
   const { data: cursantProfile } = await supabase.from('profiles').select('*').eq('id', params.id).single()
   if (!cursantProfile) notFound()
 
-  const [{ data: reports30 }, { data: reports7 }, { data: protocolTypes }] = await Promise.all([
+  const [
+    { data: reports30 }, { data: reports7 }, { data: protocolTypes },
+    { data: pasiTraseu }, { data: stariTraseu }, { data: echipa },
+  ] = await Promise.all([
     supabase.from('daily_reports').select('*').eq('user_id', params.id).order('date', { ascending: false }).limit(30),
     supabase.from('daily_reports').select('*').eq('user_id', params.id).order('date', { ascending: false }).limit(7),
     supabase.from('protocol_types').select('id, name, drive_url').eq('is_active', true),
+    supabase.from('traseu_pasi').select('*').eq('activ', true).order('pozitie'),
+    supabase.from('traseu_stari').select('pas_id, user_id, stare, nota, facut_de, facut_la').eq('user_id', params.id),
+    supabase.from('profiles').select('id, name, email').eq('role', 'admin'),
   ])
+
+  const numePersoane = Object.fromEntries(
+    (echipa ?? []).map(p => [p.id as string, ((p.name as string | null)?.trim() || (p.email as string))])
+  )
 
   const conversationId = await getOrCreateConversation(params.id, user.id)
 
@@ -156,6 +168,21 @@ export default async function AdminCursantPage({ params }: { params: { id: strin
               ))}
             </div>
           )}
+        </div>
+
+        {/* ── Traseul clientului ── */}
+        <div className="card">
+          <h3 className="font-semibold mb-1">Traseul clientului</h3>
+          <p className="text-xs text-gray-500 mb-4">
+            Pașii programului, cu ziua lor față de data de start. Bifați pe măsură ce se fac.
+          </p>
+          <TraseuCursant
+            userId={cursantProfile.id}
+            pasi={(pasiTraseu ?? []) as PasTraseu[]}
+            stariInitiale={(stariTraseu ?? []) as StareTraseu[]}
+            appStartDate={(cursantProfile.app_start_date as string | null) ?? null}
+            numePersoane={numePersoane}
+          />
         </div>
 
         {/* ── Documente cursant ── */}

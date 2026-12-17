@@ -5,6 +5,10 @@ import AppShell from '@/components/layout/AppShell'
 import Link from 'next/link'
 import AdminCursantiClient from '@/components/admin/AdminCursantiClient'
 import type { AdminStats } from '@/lib/types'
+import {
+  calculeazaTraseu, pasulCurent, etichetaStare,
+  type PasTraseu, type StareTraseu,
+} from '@/lib/traseu'
 
 export default async function AdminPage() {
   const supabase = createClient()
@@ -15,21 +19,42 @@ export default async function AdminPage() {
   if (!profile || profile.role !== 'admin') redirect('/dashboard')
 
   // `active` nu face parte din view-ul admin_stats — îl aducem separat din profiles
-  const [{ data: stats }, { data: activeRows }, { count: deVerificat }] = await Promise.all([
+  const [{ data: stats }, { data: activeRows }, { count: deVerificat }, { data: pasi }, { data: stari }] = await Promise.all([
     supabase.from('admin_stats').select('*').order('created_at', { ascending: false }),
-    supabase.from('profiles').select('id, active'),
+    supabase.from('profiles').select('id, active, app_start_date'),
     // Stegulețele puse de echipă pe cardurile din tablă, încă fără răspuns.
     supabase
       .from('tabla_cards')
       .select('id', { count: 'exact', head: true })
       .eq('review_state', 'pending')
       .eq('archived', false),
+    supabase.from('traseu_pasi').select('*').eq('activ', true).order('pozitie'),
+    supabase.from('traseu_stari').select('pas_id, user_id, stare, nota, facut_de, facut_la'),
   ])
   const activeMap = new Map((activeRows ?? []).map(p => [p.id as string, p.active as boolean | null]))
+  const startMap = new Map((activeRows ?? []).map(p => [p.id as string, p.app_start_date as string | null]))
   const cursanti = ((stats ?? []) as AdminStats[]).map(c => ({
     ...c,
     active: activeMap.get(c.id) !== false,
   }))
+
+  // Pasul curent pe fiecare cursant, pentru coloana din listă.
+  const stariPeOm = new Map<string, StareTraseu[]>()
+  for (const s of (stari ?? []) as StareTraseu[]) {
+    const l = stariPeOm.get(s.user_id) ?? []
+    l.push(s)
+    stariPeOm.set(s.user_id, l)
+  }
+  const pasCurent: Record<string, { nume: string; eticheta: string; stare: string }> = {}
+  for (const c of cursanti) {
+    const traseu = calculeazaTraseu(
+      (pasi ?? []) as PasTraseu[],
+      stariPeOm.get(c.id) ?? [],
+      startMap.get(c.id) ?? null
+    )
+    const p = pasulCurent(traseu)
+    if (p) pasCurent[c.id] = { nume: p.pas.nume, eticheta: etichetaStare(p), stare: p.stare }
+  }
 
   const today         = new Date().toISOString().split('T')[0]
   const totalCursanti = cursanti.length
@@ -95,7 +120,7 @@ export default async function AdminPage() {
           </div>
         )}
 
-        <AdminCursantiClient cursanti={cursanti} total={totalCursanti} myId={user.id} />
+        <AdminCursantiClient cursanti={cursanti} total={totalCursanti} myId={user.id} pasCurent={pasCurent} />
       </div>
     </AppShell>
   )
