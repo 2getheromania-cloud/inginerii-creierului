@@ -42,9 +42,8 @@ export default async function PaginaCurs({
   const [{ data: pasiPlan }, { data: stariPlan }] = await Promise.all([
     supabase.from('traseu_pasi').select('*').eq('activ', true).order('pozitie'),
     supabase
-      .from('traseu_stari')
-      .select('pas_id, user_id, stare, nota, facut_de, facut_la')
-      .eq('user_id', profile.id),
+      .from('traseu_stari_mele')
+      .select('pas_id, user_id, stare'),
   ])
   const plan = planulCursantului((pasiPlan ?? []) as PasPlan[], (stariPlan ?? []) as StareTraseu[])
 
@@ -112,6 +111,13 @@ export default async function PaginaCurs({
         )}
       </section>
 
+      {/* ── Planul de acțiune: ce se pune la punct săptămâna aceasta ──
+          Stă afară din secțiunea strânsă, pentru că e lista lui de lucruri,
+          nu material de citit. De obicei are zero sau doi pași. */}
+      <div className="mx-auto mt-6 max-w-3xl">
+        <PlanActiune pasi={plan} saptamana={saptamana} hrefTot={cu('/curs/plan')} />
+      </div>
+
       <details className="group mx-auto mt-6 max-w-3xl">
         <summary className="cursor-pointer list-none rounded-2xl bg-[#FBF8F2] px-5 py-4 text-center font-semibold text-[#5E534A] ring-1 ring-[#E2D8C8] hover:text-[#8F6E2A] sm:px-10">
           <span className="group-open:hidden">Vezi tot programul ▾</span>
@@ -141,9 +147,6 @@ export default async function PaginaCurs({
             </ul>
           )}
         </Cadru>
-
-        {/* ── Planul de acțiune ── */}
-        <PlanActiune pasi={plan} saptamana={saptamana} hrefTot={cu('/curs/plan')} />
 
         {/* ── Drumul întreg ── */}
         <Cadru>

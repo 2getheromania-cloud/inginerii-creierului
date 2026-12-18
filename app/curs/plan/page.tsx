@@ -29,9 +29,8 @@ export default async function PaginaPlan({
   const [{ data: pasi }, { data: stari }] = await Promise.all([
     supabase.from('traseu_pasi').select('*').eq('activ', true).order('pozitie'),
     supabase
-      .from('traseu_stari')
-      .select('pas_id, user_id, stare, nota, facut_de, facut_la')
-      .eq('user_id', profile.id),
+      .from('traseu_stari_mele')
+      .select('pas_id, user_id, stare'),
   ])
 
   const plan = planulCursantului((pasi ?? []) as PasPlan[], (stari ?? []) as StareTraseu[])
