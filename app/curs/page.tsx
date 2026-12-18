@@ -20,6 +20,10 @@ import {
   type Sectiune,
 } from '@/lib/curs-microbiom'
 import { Cadru, Sprancena, RandMaterial, BaraProgres, BandaAdmin } from '@/components/curs/ui'
+import PlanActiune from '@/components/curs/PlanActiune'
+import { planulCursantului, type PasPlan } from '@/lib/plan-actiune'
+import type { StareTraseu } from '@/lib/traseu'
+import { createClient } from '@/lib/supabase/server'
 import { contextCurs } from './context'
 
 export const dynamic = 'force-dynamic'
@@ -32,6 +36,17 @@ export default async function PaginaCurs({
   const { saptamana: ceruta } = await searchParams
   const ctx = await contextCurs(ceruta)
   const { profile, saptamana, admin, esteAdmin, previzualizare, protocoale, cu, jurnalCompletatAzi } = ctx
+
+  // Planul de acțiune: aceiași pași pe care îi bifează echipa în fișă.
+  const supabase = createClient()
+  const [{ data: pasiPlan }, { data: stariPlan }] = await Promise.all([
+    supabase.from('traseu_pasi').select('*').eq('activ', true).order('pozitie'),
+    supabase
+      .from('traseu_stari')
+      .select('pas_id, user_id, stare, nota, facut_de, facut_la')
+      .eq('user_id', profile.id),
+  ])
+  const plan = planulCursantului((pasiPlan ?? []) as PasPlan[], (stariPlan ?? []) as StareTraseu[])
 
   const curenta = sectiuneaCurenta(saptamana)
   const deFacut = materialeleSaptamanii(saptamana)
@@ -126,6 +141,9 @@ export default async function PaginaCurs({
             </ul>
           )}
         </Cadru>
+
+        {/* ── Planul de acțiune ── */}
+        <PlanActiune pasi={plan} saptamana={saptamana} hrefTot={cu('/curs/plan')} />
 
         {/* ── Drumul întreg ── */}
         <Cadru>
