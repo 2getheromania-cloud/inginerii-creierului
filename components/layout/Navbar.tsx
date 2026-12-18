@@ -28,6 +28,7 @@ const ADMIN_NAV = [
   { href: '/admin/tabla',        label: 'Tabla' },
   { href: '/admin/verificari',   label: 'Verificări' },
   { href: '/admin/traseu',       label: 'Traseu' },
+  { href: '/admin/plan-actiune', label: 'Plan acțiune' },
   { href: '/curs',               label: 'Cursul' },
   { href: '/chat',               label: 'Comunitate' },
   { href: '/mesaje',             label: 'Mesaje' },

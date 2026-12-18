@@ -4,6 +4,7 @@
 // editează aici. Ziua e față de data de start a cursantului, negativă pentru
 // ce se face înainte de start.
 
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getOrCreateProfile } from '@/lib/supabase/profile'
@@ -33,13 +34,22 @@ export default async function PaginaTraseu() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Traseul clientului</h1>
           <p className="text-gray-500 mt-1">
-            Pașii prin care trece fiecare om. Ziua se socotește de la data de start a cursantului;
-            negativ înseamnă înainte de start. Responsabilul primește un email când pasul ajunge la termen.
+            Pașii operaționali ai echipei: ce are de făcut fiecare și când. Ziua se socotește de la data
+            de start a cursantului; negativ înseamnă înainte de start. Responsabilul primește un email
+            când pasul ajunge la termen.
+          </p>
+          <p className="text-gray-400 text-sm mt-2">
+            Ce vede clientul stă separat, în{' '}
+            <Link href="/admin/plan-actiune" className="text-sky-700 hover:underline">
+              planul de acțiune
+            </Link>
+            .
           </p>
         </div>
         <TraseuEditor
           pasiInitiali={(pasi ?? []) as PasTraseu[]}
           echipa={(echipa ?? []) as Persoana[]}
+          fel="traseu"
         />
       </div>
     </AppShell>

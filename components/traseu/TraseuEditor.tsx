@@ -38,10 +38,14 @@ function codDin(nume: string): string {
 export default function TraseuEditor({
   pasiInitiali,
   echipa,
+  fel,
 }: {
   pasiInitiali: PasTraseu[]
   echipa: Persoana[]
+  /** 'traseu' = pașii operaționali ai echipei; 'plan' = pașii din planul clientului. */
+  fel: 'traseu' | 'plan'
 }) {
+  const estePlan = fel === 'plan'
   const supabase = useMemo(() => createClient(), [])
   const [pasi, setPasi] = useState<PasTraseu[]>(pasiInitiali)
   const [eroare, setEroare] = useState<string | null>(null)
@@ -64,6 +68,7 @@ export default function TraseuEditor({
         nume,
         zi_offset: ultim ? ultim.zi_offset : 0,
         pozitie: (ultim?.pozitie ?? 0) + 100,
+        vizibil_cursant: estePlan,
       })
       .select()
       .single()
@@ -79,7 +84,9 @@ export default function TraseuEditor({
     if (error) setEroare(error.message)
   }
 
-  const sortati = [...pasi].sort((a, b) => a.pozitie - b.pozitie)
+  const sortati = [...pasi]
+    .filter(p => !!p.vizibil_cursant === estePlan)
+    .sort((a, b) => a.pozitie - b.pozitie)
 
   return (
     <div className="space-y-4">
@@ -120,14 +127,14 @@ export default function TraseuEditor({
                 />
                 activ
               </label>
-              <label className="text-xs text-gray-500 flex items-center gap-1" title="Apare și în planul de acțiune al cursantului">
+              <label className="text-xs text-gray-500 flex items-center gap-1" title={estePlan ? 'Scoate pasul din planul clientului; trece în traseul echipei' : 'Trece pasul în planul clientului'}>
                 <input
                   type="checkbox"
                   checked={!!p.vizibil_cursant}
                   onChange={e => salveaza(p.id, { vizibil_cursant: e.target.checked })}
                   className="w-4 h-4 accent-brand-600"
                 />
-                în planul cursantului
+                {estePlan ? 'în planul clientului' : 'mută în plan'}
               </label>
               <button onClick={() => sterge(p.id)} className="text-xs text-red-600 hover:underline">
                 Șterge
@@ -139,7 +146,7 @@ export default function TraseuEditor({
               onBlur={e => e.target.value !== p.descriere && salveaza(p.id, { descriere: e.target.value })}
               className="w-full text-xs text-gray-600 border border-gray-100 rounded-lg px-3 py-1.5"
             />
-            {p.vizibil_cursant && (
+            {estePlan && p.vizibil_cursant && (
               <textarea
                 defaultValue={scrieLinkuri(p.linkuri)}
                 placeholder={'Linkuri, c\u00e2te unul pe r\u00e2nd:\nNumele linkului | https://...'}
@@ -164,7 +171,7 @@ export default function TraseuEditor({
           value={numeNou}
           onChange={e => setNumeNou(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') adauga() }}
-          placeholder="Pas nou"
+          placeholder={estePlan ? "Pas nou în planul clientului" : "Pas nou în traseu"}
           className="flex-1 min-w-[16rem] text-sm border border-gray-200 rounded-lg px-3 py-2"
         />
         <button onClick={adauga} className="btn-primary text-sm">Adaugă pas</button>
