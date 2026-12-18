@@ -153,3 +153,30 @@ export async function sendManualNotification(email: string, subject: string, mes
       </div>`,
   })
 }
+
+/**
+ * Rezultatele celor 5 teste, trimise de pe pagina publică.
+ *
+ * Textul vine de la un participant, deci se scapă înainte de a intra în HTML:
+ * altfel un nume cu paranteze unghiulare ar strica mesajul din inbox.
+ */
+export async function sendRezultateTeste(email: string, cine: string, rezumat: string) {
+  const scapa = (t: string) =>
+    t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  return client().emails.send({
+    from: FROM,
+    to: email,
+    subject: `Teste completate — ${cine}`,
+    html: `
+      <div style="font-family:Inter,sans-serif;max-width:560px;margin:0 auto;padding:32px">
+        <h2 style="color:#166534;margin:0 0 8px">${scapa(cine)} a completat testele</h2>
+        <p style="color:#6b7280;font-size:14px;margin:0 0 20px">
+          Rezultatul e și în tablă, în lista „Rezultate prospecți (înainte de 1:1)".
+        </p>
+        <pre style="white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.6;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin:0">${scapa(rezumat)}</pre>
+        <p style="margin:20px 0 0">
+          <a href="${appUrl()}/admin/tabla" style="color:#166534">Deschide tabla</a>
+        </p>
+      </div>`,
+  })
+}
