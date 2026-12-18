@@ -43,6 +43,19 @@ const ADMIN_NAV = [
   { href: '/admin/setari',       label: 'Setări' },
 ]
 
+// Meniul ajunsese la cincisprezece file și se întindea peste tot ecranul.
+// Filele se strâng acum în câteva grupuri, după lucrul pe care îl faci:
+// un grup se deschide la clic, sub bară. Cheia e eticheta filei, pentru că
+// unele apar sau dispar în funcție de cont (Cartea, Somnul, Atelierul).
+const GRUPURI: { titlu: string; file: string[] }[] = [
+  { titlu: 'Clienți',      file: ['Tabla', 'Verificări', 'Traseu', 'Plan acțiune'] },
+  { titlu: 'Program',      file: ['Cursul', 'Cele 7 Etape', 'Resetarea Somnului', 'Atelierul de luni', 'Cartea'] },
+  { titlu: 'Comunicare',   file: ['Comunitate', 'Mesaje', 'Întâlniri'] },
+  { titlu: 'Materiale',    file: ['Bibliotecă', 'Documente', 'Resurse'] },
+  { titlu: 'Al meu',       file: ['Istoric', 'Progres', 'Profil'] },
+  { titlu: 'Administrare', file: ['Notificări', 'Rapoarte', 'Setări'] },
+]
+
 const PAGINA_VANZARE_7_ETAPE = 'https://ingineriicreierului.ro/cele-7-etape/'
 // Tab-ul „Cartea" deschide PDF-ul cărții „Corpul nu citește Facebook", în tab
 // nou, prin ruta /cartea (verifică sesiunea, apoi dă un link semnat).
@@ -164,13 +177,59 @@ export default function Navbar({ profile }: { profile: Profile }) {
     item.href === '/curs' ? [item, tab7Etape, ...tabSomn, ...tabCarte] : [item]
   )
 
+  // Ce rămâne mereu la vedere: pentru echipă lista de cursanți, pentru
+  // cursant tabloul lui și cursul — acolo se duc de zeci de ori pe zi.
+  const fileDeSus = isAdmin ? ['Cursanți'] : ['Dashboard', 'Cursul']
+  const deSus = nav.filter(f => fileDeSus.includes(f.label))
+  const grupuri = GRUPURI
+    .map(g => ({
+      titlu: g.titlu,
+      file: nav.filter(f => !fileDeSus.includes(f.label) && g.file.includes(f.label)),
+    }))
+    .filter(g => g.file.length > 0)
+  // Orice filă nouă, neîncadrată încă, rămâne la vedere — mai bine o filă
+  // în plus decât una pierdută.
+  const neincadrate = nav.filter(
+    f => !fileDeSus.includes(f.label) && !GRUPURI.some(g => g.file.includes(f.label))
+  )
+
+  const [grupDeschis, setGrupDeschis] = useState<string | null>(null)
+  const meniuRef = useRef<HTMLDivElement>(null)
+
   const [unreadPrivate, setUnreadPrivate]     = useState(0)
   const [unreadCommunity, setUnreadCommunity] = useState(0)
   const [unreadDocs, setUnreadDocs]           = useState(0)
+
   const [toasts, setToasts]                   = useState<ToastItem[]>([])
   const [notifPerm, setNotifPerm]             = useState<NotificationPermission | null>(null)
   const [needsPushSub, setNeedsPushSub]       = useState(false)
   const [pushError, setPushError]             = useState<string | null>(null)
+
+  const badgePentru = (href: string) =>
+    href === '/mesaje' ? unreadPrivate
+    : href === '/chat' ? unreadCommunity
+    : href === '/documente' ? unreadDocs
+    : 0
+
+  const esteActiv = (href: string) =>
+    pathname === href ||
+    (href !== '/admin' && href !== '/dashboard' && !href.startsWith('http') && pathname.startsWith(href))
+
+  // Grupul deschis se închide când schimbi pagina sau dai clic în altă parte.
+  useEffect(() => { setGrupDeschis(null) }, [pathname])
+  useEffect(() => {
+    if (!grupDeschis) return
+    const peClic = (e: MouseEvent) => {
+      if (meniuRef.current && !meniuRef.current.contains(e.target as Node)) setGrupDeschis(null)
+    }
+    const peEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') setGrupDeschis(null) }
+    document.addEventListener('mousedown', peClic)
+    document.addEventListener('keydown', peEscape)
+    return () => {
+      document.removeEventListener('mousedown', peClic)
+      document.removeEventListener('keydown', peEscape)
+    }
+  }, [grupDeschis])
 
   useEffect(() => {
     if (typeof Notification !== 'undefined') setNotifPerm(Notification.permission)
@@ -436,47 +495,75 @@ export default function Navbar({ profile }: { profile: Profile }) {
           </div>
         </div>
 
-        {/* ── Tab strip: horizontally scrollable on mobile ───────────── */}
-        <div className="border-t border-gray-50 bg-white">
+        {/* ── Bara de file: câteva la vedere, restul în grupuri ──────── */}
+        <div className="border-t border-gray-50 bg-white" ref={meniuRef}>
           <div
             className="scrollbar-none flex overflow-x-auto px-3 gap-0.5 max-w-6xl mx-auto"
             style={{ overscrollBehaviorX: 'contain', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
           >
-            {nav.map(({ href, label }) => {
-              const badge =
-                href === '/mesaje'    ? unreadPrivate
-                : href === '/chat'    ? unreadCommunity
-                : href === '/documente' ? unreadDocs
-                : 0
-              const isActive =
-                pathname === href ||
-                (href !== '/admin' && href !== '/dashboard' && pathname.startsWith(href))
+            {[...deSus, ...neincadrate].map(({ href, label }) => (
+              <FilaMeniu
+                key={href}
+                href={href}
+                label={label}
+                badge={badgePentru(href)}
+                activ={esteActiv(href)}
+              />
+            ))}
 
+            {grupuri.map(g => {
+              const badge = g.file.reduce((t, f) => t + badgePentru(f.href), 0)
+              const areActiv = g.file.some(f => esteActiv(f.href))
+              const deschis = grupDeschis === g.titlu
               return (
-                <Link
-                  key={href}
-                  href={href}
-                  {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                <button
+                  key={g.titlu}
+                  type="button"
+                  onClick={() => setGrupDeschis(deschis ? null : g.titlu)}
+                  aria-expanded={deschis}
                   className={cn(
                     'relative flex-shrink-0 px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap rounded-lg',
-                    isActive
+                    areActiv || deschis
                       ? 'text-brand-700 bg-brand-50'
                       : 'text-gray-600 hover:bg-gray-50',
                   )}
                 >
-                  {label}
+                  {g.titlu}
+                  <span className={cn('ml-1 inline-block text-[10px] transition-transform', deschis && 'rotate-180')}>
+                    ▾
+                  </span>
                   {badge > 0 && (
                     <span
                       className="absolute top-1 right-0.5 bg-red-500 text-white text-[9px] font-bold rounded-full min-w-[15px] h-[15px] inline-flex items-center justify-center px-1 leading-none pointer-events-none"
-                      aria-label={`${badge} mesaje necitite`}
+                      aria-label={`${badge} necitite`}
                     >
                       {badge > 9 ? '9+' : badge}
                     </span>
                   )}
-                </Link>
+                </button>
               )
             })}
           </div>
+
+          {/* Grupul deschis, desfășurat sub bară */}
+          {grupuri
+            .filter(g => g.titlu === grupDeschis)
+            .map(g => (
+              <div key={g.titlu} className="border-t border-gray-50 bg-gray-50/60">
+                <div className="max-w-6xl mx-auto flex flex-wrap gap-1 px-3 py-2">
+                  {g.file.map(({ href, label }) => (
+                    <FilaMeniu
+                      key={href}
+                      href={href}
+                      label={label}
+                      badge={badgePentru(href)}
+                      activ={esteActiv(href)}
+                      peClic={() => setGrupDeschis(null)}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
         </div>
       </nav>
 
@@ -560,4 +647,40 @@ function browserNotify(title: string, body: string, tag: string) {
   try {
     new Notification(title, { body, tag, icon: '/favicon.ico' })
   } catch {}
+}
+
+function FilaMeniu({
+  href,
+  label,
+  badge,
+  activ,
+  peClic,
+}: {
+  href: string
+  label: string
+  badge: number
+  activ: boolean
+  peClic?: () => void
+}) {
+  return (
+    <Link
+      href={href}
+      onClick={peClic}
+      {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      className={cn(
+        'relative flex-shrink-0 px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap rounded-lg',
+        activ ? 'text-brand-700 bg-brand-50' : 'text-gray-600 hover:bg-gray-50',
+      )}
+    >
+      {label}
+      {badge > 0 && (
+        <span
+          className="absolute top-1 right-0.5 bg-red-500 text-white text-[9px] font-bold rounded-full min-w-[15px] h-[15px] inline-flex items-center justify-center px-1 leading-none pointer-events-none"
+          aria-label={`${badge} mesaje necitite`}
+        >
+          {badge > 9 ? '9+' : badge}
+        </span>
+      )}
+    </Link>
+  )
 }
