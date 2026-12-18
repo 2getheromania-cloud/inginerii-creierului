@@ -19,6 +19,11 @@ function service() {
 
 const APP_URL = 'https://app.ingineriicreierului.ro'
 
+// Anunțăm doar pașii ajunși la termen de curând. Un pas întârziat cu sute de
+// zile — un cursant vechi căruia abia acum i se pune data de start — nu e o
+// sarcină, e zgomot. Rămâne vizibil ca întârziere în lista de cursanți.
+const FEREASTRA_ZILE = 14
+
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
@@ -70,6 +75,7 @@ export async function GET(request: NextRequest) {
     for (const p of traseu) {
       if (bifate.has(p.pas.id)) continue
       if (p.stare !== 'scadent' && p.stare !== 'intarziat') continue
+      if (p.intarziere > FEREASTRA_ZILE) continue
       if (anuntate.has(`${c.id}:${p.pas.id}`)) continue
       if (!p.pas.responsabil_id) continue
 
