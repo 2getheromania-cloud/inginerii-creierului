@@ -16,6 +16,9 @@ export interface PasTraseu {
   responsabil_id: string | null
   pozitie: number
   activ: boolean
+  /** Pasul apare și în planul de acțiune al cursantului, în tabul Curs. */
+  vizibil_cursant?: boolean
+  linkuri?: { text: string; url: string }[]
 }
 
 export interface StareTraseu {

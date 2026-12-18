@@ -8,6 +8,24 @@ import type { PasTraseu } from '@/lib/traseu'
 import type { Persoana } from '@/components/tabla/types'
 import { numePersoana } from '@/components/tabla/types'
 
+// Linkurile se editează ca text: „Nume | https://..." pe fiecare rând.
+function scrieLinkuri(l?: { text: string; url: string }[]): string {
+  return (l ?? []).map(x => `${x.text} | ${x.url}`).join('\n')
+}
+
+function citesteLinkuri(text: string): { text: string; url: string }[] {
+  return text
+    .split('\n')
+    .map(r => r.trim())
+    .filter(Boolean)
+    .map(r => {
+      const i = r.lastIndexOf('|')
+      if (i === -1) return { text: r, url: r }
+      return { text: r.slice(0, i).trim(), url: r.slice(i + 1).trim() }
+    })
+    .filter(x => x.url)
+}
+
 function codDin(nume: string): string {
   return nume
     .toLowerCase()
@@ -102,6 +120,15 @@ export default function TraseuEditor({
                 />
                 activ
               </label>
+              <label className="text-xs text-gray-500 flex items-center gap-1" title="Apare și în planul de acțiune al cursantului">
+                <input
+                  type="checkbox"
+                  checked={!!p.vizibil_cursant}
+                  onChange={e => salveaza(p.id, { vizibil_cursant: e.target.checked })}
+                  className="w-4 h-4 accent-brand-600"
+                />
+                în planul cursantului
+              </label>
               <button onClick={() => sterge(p.id)} className="text-xs text-red-600 hover:underline">
                 Șterge
               </button>
@@ -112,6 +139,18 @@ export default function TraseuEditor({
               onBlur={e => e.target.value !== p.descriere && salveaza(p.id, { descriere: e.target.value })}
               className="w-full text-xs text-gray-600 border border-gray-100 rounded-lg px-3 py-1.5"
             />
+            {p.vizibil_cursant && (
+              <textarea
+                defaultValue={scrieLinkuri(p.linkuri)}
+                placeholder={'Linkuri, c\u00e2te unul pe r\u00e2nd:\nNumele linkului | https://...'}
+                rows={Math.max(2, (p.linkuri?.length ?? 0) + 1)}
+                onBlur={e => {
+                  const noi = citesteLinkuri(e.target.value)
+                  if (scrieLinkuri(noi) !== scrieLinkuri(p.linkuri)) salveaza(p.id, { linkuri: noi })
+                }}
+                className="w-full text-xs text-gray-600 border border-gray-100 rounded-lg px-3 py-1.5 font-mono"
+              />
+            )}
           </div>
         ))}
 
