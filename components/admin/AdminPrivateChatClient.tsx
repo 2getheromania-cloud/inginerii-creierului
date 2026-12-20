@@ -377,10 +377,20 @@ export default function AdminPrivateChatClient({ conversationId, currentUserId }
     try {
       const form = new FormData()
       form.append('file', file)
-      const res = await fetch('/api/chat-images', { method: 'POST', body: form })
-      const data = await res.json()
-      if (!res.ok) { setError(data.error ?? 'Eroare la upload.'); return }
-      const imgUrl: string = data.url
+      let imgUrl: string
+      if (!file.type.startsWith('image/')) {
+        // PDF / Word / Excel: spațiu privat al conversației + apare și în Documente la cursant
+        form.append('conversationId', conversationId)
+        const res = await fetch('/api/chat-files', { method: 'POST', body: form })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) { setError(data.error ?? 'Eroare la încărcare.'); return }
+        imgUrl = data.content
+      } else {
+        const res = await fetch('/api/chat-images', { method: 'POST', body: form })
+        const data = await res.json()
+        if (!res.ok) { setError(data.error ?? 'Eroare la upload.'); return }
+        imgUrl = data.url
+      }
       const optimistic: PrivateMessage = {
         id: `tmp-${Date.now()}`, conversation_id: conversationId,
         sender_id: currentUserId, content: imgUrl, read: false,
@@ -519,14 +529,14 @@ export default function AdminPrivateChatClient({ conversationId, currentUserId }
       )}
 
       {/* Quick emojis + search */}
-      <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/gif,image/webp" className="hidden" onChange={handleImageUpload} />
+      <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/gif,image/webp,.pdf,.doc,.docx,.xlsx,application/pdf" className="hidden" onChange={handleImageUpload} />
       <div className="flex items-center gap-1 px-3 pt-2 pb-1 bg-white border-t border-gray-100 flex-shrink-0">
         <button type="button" onClick={() => setSearchOpen(o => !o)}
           className="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-50 active:bg-gray-100 transition-colors flex-shrink-0"
           title="Caută în mesaje">🔍</button>
         <button type="button" onClick={() => imageInputRef.current?.click()} disabled={uploading}
           className="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-50 active:bg-gray-100 transition-colors flex-shrink-0 disabled:opacity-40"
-          title="Trimite imagine">📎</button>
+          title="Trimite imagine sau document (PDF, Word, Excel)">📎</button>
         {uploading && <span className="text-xs text-gray-400">Se trimite...</span>}
         <div className="flex-1 flex justify-end gap-0.5">
           {QUICK_EMOJIS.map(emoji => (

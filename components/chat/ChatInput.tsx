@@ -42,6 +42,7 @@ export default function ChatInput({ userId, onSend, sending, replyTo, onCancelRe
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [docFile, setDocFile] = useState<File | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const supabase = createClient()
@@ -61,6 +62,13 @@ export default function ChatInput({ userId, onSend, sending, replyTo, onCancelRe
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
+    if (!file.type.startsWith('image/')) {
+      if (file.size > 10 * 1024 * 1024) { alert('Documentul este prea mare. Limita este 10MB.'); return }
+      removeImage()
+      setDocFile(file)
+      return
+    }
+    setDocFile(null)
     if (file.size > 5 * 1024 * 1024) {
       alert('Imaginea este prea mare. Limita este 5MB.')
       return
@@ -70,6 +78,7 @@ export default function ChatInput({ userId, onSend, sending, replyTo, onCancelRe
   }
 
   function removeImage() {
+    setDocFile(null)
     setImageFile(null)
     if (imagePreview) URL.revokeObjectURL(imagePreview)
     setImagePreview(null)
@@ -79,7 +88,26 @@ export default function ChatInput({ userId, onSend, sending, replyTo, onCancelRe
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const trimmed = text.trim()
-    if ((!trimmed && !imageFile) || sending || uploading) return
+    if ((!trimmed && !imageFile && !docFile) || sending || uploading) return
+
+    let body = trimmed
+    if (docFile) {
+      setUploading(true)
+      try {
+        const form = new FormData()
+        form.append('file', docFile)
+        form.append('conversationId', 'community')
+        const res = await fetch('/api/chat-files', { method: 'POST', body: form })
+        const data = await res.json().catch(() => ({})) as { content?: string; error?: string }
+        if (!res.ok || !data.content) throw new Error(data.error ?? 'Eroare la încărcarea documentului.')
+        body = trimmed ? `${trimmed}\n${data.content}` : data.content
+      } catch (err) {
+        alert(err instanceof Error ? err.message : 'Eroare la încărcarea documentului.')
+        setUploading(false)
+        return
+      }
+      setUploading(false)
+    }
 
     let imageUrl: string | null = null
     let imagePath: string | null = null
@@ -104,7 +132,7 @@ export default function ChatInput({ userId, onSend, sending, replyTo, onCancelRe
       setUploading(false)
     }
 
-    onSend(trimmed || null, imageUrl, imagePath, replyTo?.id ?? null)
+    onSend(body || null, imageUrl, imagePath, replyTo?.id ?? null)
     setText('')
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto'
@@ -113,7 +141,7 @@ export default function ChatInput({ userId, onSend, sending, replyTo, onCancelRe
   }
 
   const busy = sending || uploading
-  const canSend = (text.trim().length > 0 || imageFile !== null) && !busy
+  const canSend = (text.trim().length > 0 || imageFile !== null || docFile !== null) && !busy
 
   return (
     <form onSubmit={handleSubmit} className="border-t border-gray-100 bg-white px-4 pt-2 pb-3 space-y-2 flex-shrink-0">
@@ -156,20 +184,27 @@ export default function ChatInput({ userId, onSend, sending, replyTo, onCancelRe
         </div>
       )}
 
+      {docFile && (
+        <div className="inline-flex items-center gap-2 bg-gray-100 rounded-lg px-3 py-1.5 text-sm max-w-full">
+          <span>📄</span><span className="truncate">{docFile.name}</span>
+          <button type="button" onClick={removeImage} className="text-gray-500 hover:text-gray-800 leading-none">×</button>
+        </div>
+      )}
+
       {/* Text + send */}
       <div className="flex items-end gap-2">
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
           className="text-xl text-gray-400 hover:text-brand-600 flex-shrink-0 pb-1 transition-colors"
-          title="Atașează imagine"
+          title="Atașează imagine sau document (PDF, Word, Excel)"
         >
-          📷
+          📎
         </button>
         <input
           ref={fileRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/jpeg,image/png,image/webp,.pdf,.doc,.docx,.xlsx,application/pdf"
           className="hidden"
           onChange={handleFileChange}
         />
