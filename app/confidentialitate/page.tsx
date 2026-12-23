@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: 'Ce date personale prelucrează Inginerii Creierului, de ce, cu cine le împarte, cât le păstrează și ce drepturi ai.',
 }
 
-const ACTUALIZAT = '9 decembrie 2026'
+const ACTUALIZAT = '23 decembrie 2026'
 const EMAIL_DATE = 'microbiom@ingineriicreierului.ro'
 
 export default function Confidentialitate() {
@@ -58,6 +58,14 @@ export default function Confidentialitate() {
             speciale). Datele despre sănătate sunt date sensibile: le folosim doar cu acordul tău explicit (art. 9 alin. 2
             lit. a GDPR), doar pentru desfășurarea programului, le vede doar echipa care lucrează cu tine și îți poți retrage
             acordul oricând.
+          </p>
+          <p>
+            <strong>Testele de simptome.</strong> Pe pagina ingineriicreierului.ro/teste.html completezi cinci chestionare
+            de autoevaluare, înainte de ședința 1:1 și pe parcursul programului. Răspunsurile rămân în browserul tău până
+            apeși „Trimite rezultatul echipei”. Abia atunci, și numai după ce bifezi acordul, primim numele, emailul, data,
+            scorurile și simptomele bifate. Le folosim ca să pregătim ședința 1:1 și să urmărim progresul. Temei:
+            consimțământul tău explicit (art. 6 alin. 1 lit. a și art. 9 alin. 2 lit. a GDPR). Păstrăm și dovada acordului:
+            data, ora și versiunea textului la care ai spus „da”.
           </p>
           <p>
             <strong>Cântarul suplimentelor.</strong> Când folosești căutarea automată, trimitem numele produsului, linkul sau
