@@ -28,6 +28,7 @@ export default function TablaClient({ board, boards, cursanti, admini, userId }:
   const [incarcat, setIncarcat] = useState(false)
   const [eroare, setEroare] = useState<string | null>(null)
   const [cautare, setCautare] = useState('')
+  const [aleMele, setAleMele] = useState(false)
   const [cardDeschis, setCardDeschis] = useState<string | null>(null)
   const [listaNoua, setListaNoua] = useState('')
   const [adaugInLista, setAdaugInLista] = useState<string | null>(null)
@@ -117,17 +118,19 @@ export default function TablaClient({ board, boards, cursanti, admini, userId }:
     for (const c of cards) {
       if (!m[c.list_id]) continue
       if (q && !c.title.toLowerCase().includes(q) && !c.description.toLowerCase().includes(q)) continue
+      if (aleMele && c.assignee_id !== userId) continue
       m[c.list_id].push(c)
     }
     for (const k of Object.keys(m)) m[k].sort((a, b) => a.position - b.position)
     return m
-  }, [lists, cards, cautare])
+  }, [lists, cards, cautare, aleMele, userId])
 
   const listeVizibile = useMemo(() => {
     const q = cautare.trim().toLowerCase()
+    if (aleMele) return lists.filter(l => (cardsPeLista[l.id]?.length ?? 0) > 0)
     if (!q) return lists
     return lists.filter(l => l.name.toLowerCase().includes(q) || (cardsPeLista[l.id]?.length ?? 0) > 0)
-  }, [lists, cardsPeLista, cautare])
+  }, [lists, cardsPeLista, cautare, aleMele])
 
   async function salveaza<T>(p: PromiseLike<{ error: { message: string } | null } & T>) {
     const r = await p
@@ -206,6 +209,11 @@ export default function TablaClient({ board, boards, cursanti, admini, userId }:
           className="ml-auto w-full sm:w-64 text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand-400"
         />
         <span className="text-xs text-gray-400">{cards.length} carduri · {lists.length} liste</span>
+        <button
+          onClick={() => setAleMele(v => !v)}
+          className={`text-sm rounded-lg px-3 py-1.5 border ${aleMele ? 'bg-sky-600 text-white border-sky-600' : 'border-gray-200 hover:bg-gray-50'}`}
+          title="Arată doar cardurile la care sunteți responsabil"
+        >👤 Ale mele</button>
         <button onClick={() => arhiva ? setArhiva(null) : deschideArhiva()} className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 hover:bg-gray-50">🗄 Arhivă</button>
       </div>
 
@@ -231,7 +239,7 @@ export default function TablaClient({ board, boards, cursanti, admini, userId }:
                   const cursant = l.profile_id ? cursantDupaId[l.profile_id] : null
                   const carduri = cardsPeLista[l.id] ?? []
                   return (
-                    <Draggable key={l.id} draggableId={l.id} index={idx} isDragDisabled={!!cautare}>
+                    <Draggable key={l.id} draggableId={l.id} index={idx} isDragDisabled={!!cautare || aleMele}>
                       {dp => (
                         <div
                           ref={dp.innerRef}
@@ -290,7 +298,7 @@ export default function TablaClient({ board, boards, cursanti, admini, userId }:
                                   const responsabil = c.assignee_id ? adminDupaId[c.assignee_id] : null
                                   const intarziat = c.due && !c.due_done && new Date(c.due) < new Date()
                                   return (
-                                    <Draggable key={c.id} draggableId={c.id} index={i} isDragDisabled={!!cautare}>
+                                    <Draggable key={c.id} draggableId={c.id} index={i} isDragDisabled={!!cautare || aleMele}>
                                       {cd => (
                                         <div
                                           ref={cd.innerRef}
