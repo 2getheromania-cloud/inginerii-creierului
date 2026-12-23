@@ -60,6 +60,12 @@ export async function POST(req: Request) {
   // Câmpul-capcană e ascuns în pagină: un om nu-l vede, deci nu-l completează.
   if (taie(date.capcana, 200)) return raspunde({ ok: true })
 
+  // Datele despre sănătate se primesc doar cu acord explicit (art. 9 alin. 2 lit. a GDPR).
+  // Pagina trimite acordul bifat, versiunea textului și momentul; fără ele, nu scriem nimic.
+  if (date.acord !== true) return raspunde({ error: 'lipsește acordul GDPR' }, 400)
+  const acordVersiune = taie(date.acordVersiune, 60) || 'necunoscută'
+  const acordLa = taie(date.acordLa, 40)
+
   const nume = taie(date.nume, 120)
   const rezumat = taie(date.rezumat, 20000)
   if (!nume || !rezumat) return raspunde({ error: 'lipsește numele sau rezumatul' }, 400)
@@ -119,11 +125,12 @@ export async function POST(req: Request) {
     email ? `**Email:** ${email}` : null,
     dataCompletarii ? `**Completat:** ${dataCompletarii}` : null,
   ].filter(Boolean).join(' · ')
+  const dovadaAcord = `**Acord GDPR:** dat pe pagina de teste (${acordVersiune}), ${acordLa || 'fără oră trimisă'}; primit de server ${new Date().toISOString()}`
 
   // Tabla își desenează singură markdownul linie cu linie, așa că rezumatul
   // intră așa cum e: scorurile rămân pe rânduri separate, iar simptomele
   // bifate, care încep cu „•", ajung listă.
-  const descriere = [contact, '', rezumat].join('\n')
+  const descriere = [contact, dovadaAcord, '', rezumat].join('\n')
 
   const { error: eroareCard } = await supabase
     .from('tabla_cards')
