@@ -5,6 +5,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient as clientPur } from '@supabase/supabase-js'
 import { createServiceClient } from '@/lib/supabase/server'
+import { FILTRUL_IC } from './filtrul-ic'
 
 export type SB = ReturnType<typeof createServiceClient>
 
@@ -58,10 +59,15 @@ Biblioteca IC (unealta cauta_in_biblioteca, apoi citeste_din_document pentru con
 - Ce scrie în bibliotecă e linia echipei și are prioritate față de sfaturile generale. Dacă studiile noi o contrazic, spui asta clar echipei, cu sursele, fără să schimbi singur linia.
 - Când folosești un material din bibliotecă, îl numești după titlu.
 
+PFI-ul clientului (Planul Funcțional Individual):
+- E documentul de bază al clientului: recomandările personalizate, protocoalele, suplimentele, analizele de urmat și resursele alese pentru el. În date apare marcat „📌 PFI” (atașament pe card sau în Documente) sau ca descriere a unui card cu „PFI” în titlu.
+- Înainte de orice răspuns pentru client și de orice întrebare despre ce are de făcut, citește ÎNTÂI cel mai recent PFI (citeste_atasament). Pornește de la el: recomandările și resursele din PFI au prioritate, iar biblioteca și studiile le completează sau le explică.
+- Dacă recomandarea din PFI și ce întreabă clientul nu se potrivesc, sau PFI-ul pare depășit (analize noi, simptome noi), spui asta echipei în notă, nu schimbi singur planul.
+
 Cercetarea (web_search și web_fetch):
 - După bibliotecă, verifici pe internet ce spun studiile: meta-analize, studii randomizate, ghiduri clinice. Preferi PubMed, Cochrane, ghidurile societăților medicale. Citezi sursele.
 - Nu cauți pe internet date despre client.
-- Pentru dovezi folosești Filtrul IC: pe ce treaptă e dovada (1 eprubetă, 2 animal, 3 marker la om, 4 randomizat pe analize, 5 randomizat pe ce contează pentru om; observaționalele între 3 și 4), „aceeași cifră, două propoziții” (efect absolut, nu doar relativ) și verdictul SOLID, PARȚIAL, NU REZISTĂ sau NEDOVEDIT.
+- Pentru orice afirmație științifică aplici Filtrul dovezilor IC, protocolul complet de la finalul acestor instrucțiuni: cele patru întrebări (plus Î5 pentru substanțe), scara dovezii, capcanele de citire, verdictul și regulile de redactare. În răspunsurile pentru client îl folosești în formă scurtă: verdictul, treapta și cifra-cheie, fără jargon.
 
 Limite:
 - IC face consultanță educațională, nu servicii medicale: nu pui diagnostice, nu prescrii și nu schimbi tratamente sau doze de medicamente. Unde apare o decizie medicală, scrii că se discută cu medicul curant.
@@ -74,7 +80,11 @@ Răspunsuri pentru client (când echipa îți dă o întrebare primită de la cl
 - Stilul IC: cald și respectuos, clar, fără jargon (explici termenii), încurajator dar onest, bazat pe dovezi. Te adresezi clientului cum o face echipa în conversația cu el (cu „tu” sau cu „dumneavoastră”); dacă nu se vede, folosești „dumneavoastră”.
 - Structura: răspunsul direct în primele 1–2 propoziții; explicația pe scurt (de ce); ce poate face concret, legat de etapa lui din program și de materialele pe care le are deja; când să întrebe medicul; la final, pe un rând, „Surse:” cu 1–3 surse scurte (materialul IC și/sau studiul).
 - Folosești ce știi despre client (săptămâna din program, protocoalele, rapoartele, ce s-a discutat) ca răspunsul să fie al lui, nu generic.
-- Dacă răspunsul atinge analizele lui, medicamente sau un simptom nou ori îngrijorător, pui de_verificat: true și scrii în nota_echipa ce anume trebuie verificat de medicul echipei.`
+- Dacă răspunsul atinge analizele lui, medicamente sau un simptom nou ori îngrijorător, pui de_verificat: true și scrii în nota_echipa ce anume trebuie verificat de medicul echipei.
+
+═══════════════ FILTRUL DOVEZILOR IC (protocol complet) ═══════════════
+
+${FILTRUL_IC}`
 
 const UNELTE_BIBLIOTECA: Anthropic.Tool[] = [
   {
@@ -121,7 +131,7 @@ const UNEALTA_RASPUNS: Anthropic.Tool = {
 export const UNELTE_TABLA: Anthropic.Tool[] = [
   {
     name: 'citeste_atasament',
-    description: 'Citește conținutul unui atașament de pe cardurile clientului sau al unui document din secțiunea Documente a clientului (PDF sau poză), după id-ul din listă.',
+    description: 'Citește conținutul unui atașament de pe cardurile clientului sau al unui document din secțiunea Documente a clientului (PDF, Word .docx sau poză), după id-ul din listă. Folosește-l primul pentru PFI.',
     input_schema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
   },
   {
@@ -249,7 +259,7 @@ async function activitateaClientului(sb: SB, profileId: string, faraConversatia:
   }))
   if (documente.length) {
     parti.push(`## Documentele clientului din aplicație (secțiunea Documente; le poți citi cu citeste_atasament, după id)\n` +
-      (docs ?? []).map(d => `- ${d.name}${d.kind === 'pfi' ? ' [PFI]' : ''} · ${String(d.created_at).slice(0, 10)} · ${d.uploaded_by === profileId ? 'încărcat de client' : 'încărcat de echipă'} · id ${d.id}`).join('\n'))
+      (docs ?? []).map(d => `- ${d.kind === 'pfi' || /pfi/i.test(d.name) ? '📌 PFI — ' : ''}${d.name} · ${String(d.created_at).slice(0, 10)} · ${d.uploaded_by === profileId ? 'încărcat de client' : 'încărcat de echipă'} · id ${d.id}`).join('\n'))
   }
   return { text: parti.join('\n\n'), documente }
 }
@@ -321,7 +331,7 @@ export async function construiesteContext(sb: SB, listId: string, focusCardId: s
       scurt(c.description, c.id === focusCardId ? 15000 : 4000) || '(fără descriere)',
       c.review_note ? `Cererea de verificare: „${scurt(c.review_note, 500)}”${c.review_reply ? `; răspuns: „${scurt(c.review_reply, 500)}”` : ''}` : '',
       ch.length ? `Checklist: ${ch.map(x => `[${x.done ? 'x' : ' '}] ${x.text}`).join(' · ')}` : '',
-      at.length ? `Atașamente: ${at.map(a => `${a.name} (${zi(a.created_at)}, ${a.storage_path ? (a.mime || 'fișier') : 'link'}, id ${a.id})`).join('; ')}` : '',
+      at.length ? `Atașamente: ${at.map(a => `${/pfi/i.test(a.name) ? '📌 PFI — ' : ''}${a.name} (${zi(a.created_at)}, ${a.storage_path ? (a.mime || 'fișier') : 'link'}, id ${a.id})`).join('; ')}` : '',
       co.length ? `Comentarii:\n${co.map(x => `- ${zi(x.created_at)} ${nume(x.author_id)}: ${scurt(x.body, 800)}`).join('\n')}` : '',
     ].filter(Boolean).join('\n'))
   }
@@ -350,19 +360,31 @@ async function citesteAtasament(sb: SB, id: string, permise: Atasament[]): Promi
   if (!a) return 'Fișierul nu există printre atașamentele și documentele acestui client.'
   if (!a.storage_path) return `E un link, nu un fișier: ${a.url}. Dacă e o pagină publică, o poți citi cu web_fetch.`
   const mime = (a.mime || '').toLowerCase()
-  const ePdf = mime === 'application/pdf' || /\.pdf$/i.test(a.name)
-  const imagine = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'].find(t => t === mime) ||
-    (/\.jpe?g$/i.test(a.name) ? 'image/jpeg' : /\.png$/i.test(a.name) ? 'image/png' : /\.webp$/i.test(a.name) ? 'image/webp' : null)
-  if (!ePdf && !imagine) return `Nu pot citi acest tip de fișier (${a.name}). Pot citi PDF-uri și poze.`
   // documentele din secțiunea Documente stau în bucket-ul „documents”; atașamentele din Tabla, în „tabla”
   const [bucket, cale] = a.storage_path.startsWith('documents:') ? ['documents', a.storage_path.slice(10)] : ['tabla', a.storage_path]
   const { data, error } = await sb.storage.from(bucket).download(cale)
   if (error || !data) return 'Fișierul nu a putut fi descărcat.'
   const buf = Buffer.from(await data.arrayBuffer())
   if (buf.length > MAX_FISIER) return `Fișierul e prea mare (${Math.round(buf.length / 1e6)} MB).`
-  const b64 = buf.toString('base64')
-  if (ePdf) return [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b64 }, title: a.name }]
-  return [{ type: 'image', source: { type: 'base64', media_type: imagine as 'image/jpeg', data: b64 } }, { type: 'text', text: a.name }]
+  // tipul după conținut, nu după nume: unele documente n-au extensie
+  const cap = buf.subarray(0, 4).toString('latin1')
+  const ePdf = cap === '%PDF' || mime === 'application/pdf' || /\.pdf$/i.test(a.name)
+  const eDocx = !ePdf && (cap.startsWith('PK') && (/\.docx$/i.test(a.name) || mime.includes('wordprocessingml') || !/\.(xlsx|pptx|zip)$/i.test(a.name)))
+  const imagine = cap.startsWith('\u00ff\u00d8') ? 'image/jpeg' : cap.startsWith('\u0089PNG') ? 'image/png' : cap === 'RIFF' ? 'image/webp' : cap.startsWith('GIF') ? 'image/gif'
+    : ['image/jpeg', 'image/png', 'image/gif', 'image/webp'].find(t => t === mime) ?? null
+  if (ePdf) return [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: buf.toString('base64') }, title: a.name }]
+  if (imagine) return [{ type: 'image', source: { type: 'base64', media_type: imagine as 'image/jpeg', data: buf.toString('base64') } }, { type: 'text', text: a.name }]
+  if (eDocx) {
+    try {
+      const mammoth = await import('mammoth')
+      const { value } = await mammoth.extractRawText({ buffer: buf })
+      const t = value.replace(/\n{3,}/g, '\n\n').trim()
+      return t ? `Conținutul documentului Word „${a.name}”:\n\n${t.slice(0, 120_000)}` : `Documentul Word „${a.name}” nu are text.`
+    } catch {
+      return `Documentul „${a.name}” nu a putut fi citit ca Word.`
+    }
+  }
+  return `Nu pot citi acest tip de fișier (${a.name}). Pot citi PDF, Word (.docx) și poze.`
 }
 
 // ─────────────────────────────── bucla ───────────────────────────────
