@@ -18,6 +18,14 @@ const TERMEN_MS = 165_000
 const MAX_CONTEXT = 120_000
 const MAX_FISIER = 15 * 1024 * 1024
 
+// Prețuri în dolari pe milion de tokeni (platform.claude.com/docs/en/about-claude/pricing, dec. 2026)
+const PRET: Record<string, { in: number; out: number; scrieCache: number; citesteCache: number }> = {
+  sonnet: { in: 2, out: 10, scrieCache: 2.5, citesteCache: 0.1 },
+  opus: { in: 4, out: 20, scrieCache: 5, citesteCache: 0.2 },
+  haiku: { in: 0.1, out: 0.5, scrieCache: 0.125, citesteCache: 0.01 },
+}
+const PRET_CAUTARE = 0.01 // 10 $ la 1.000 de căutări
+
 export interface Propunere {
   tip: 'comentariu' | 'checklist' | 'document'
   cardId?: string | null
@@ -229,6 +237,7 @@ export async function POST(req: Request) {
   const propuneri: Propunere[] = []
   const surse: { url: string; titlu: string }[] = []
   const texte: string[] = []
+  const tok = { intrare: 0, iesire: 0, scrieCache: 0, citesteCache: 0, cautari: 0 }
 
   try {
     for (let pas = 0; pas < 10; pas++) {
@@ -249,6 +258,12 @@ export async function POST(req: Request) {
         messages,
       }, { signal: AbortSignal.timeout(ramas) })
 
+      const u = res.usage as unknown as { input_tokens?: number; output_tokens?: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number; server_tool_use?: { web_search_requests?: number } }
+      tok.intrare += u.input_tokens ?? 0
+      tok.iesire += u.output_tokens ?? 0
+      tok.scrieCache += u.cache_creation_input_tokens ?? 0
+      tok.citesteCache += u.cache_read_input_tokens ?? 0
+      tok.cautari += u.server_tool_use?.web_search_requests ?? 0
       for (const b of res.content) {
         if (b.type === 'text') {
           if (b.text.trim()) texte.push(b.text.trim())
@@ -297,9 +312,12 @@ export async function POST(req: Request) {
     }
   }
 
+  const pr = PRET[model.includes('opus') ? 'opus' : model.includes('haiku') ? 'haiku' : 'sonnet']
+  const cost = (tok.intrare * pr.in + tok.iesire * pr.out + tok.scrieCache * pr.scrieCache + tok.citesteCache * pr.citesteCache) / 1e6 + tok.cautari * PRET_CAUTARE
+  console.log('tabla/chat cost', model, JSON.stringify(tok), cost.toFixed(4))
   const raspuns = texte.join('\n\n') || (propuneri.length ? 'Am pregătit propunerea de mai jos.' : 'Nu am un răspuns.')
   const { data: salvat } = await sb.from('tabla_chat_messages')
-    .insert({ chat_id: chatId, role: 'assistant', content: raspuns, propuneri, surse })
+    .insert({ chat_id: chatId, role: 'assistant', content: raspuns, propuneri, surse, model, tokeni: tok, cost_usd: Number(cost.toFixed(4)) })
     .select('*').single()
   await sb.from('tabla_chats').update({ updated_at: new Date().toISOString() }).eq('id', chatId)
   return NextResponse.json({ chatId, mesaj: salvat })

@@ -9,7 +9,7 @@ import Markdown from './Markdown'
 
 interface Chat { id: string; title: string; created_by: string | null; updated_at: string }
 interface Propunere { tip: 'comentariu' | 'checklist' | 'document'; cardId?: string | null; text?: string; elemente?: string[]; titlu?: string; aplicat?: boolean }
-interface Mesaj { id: string; chat_id: string; role: 'user' | 'assistant'; content: string; author_id: string | null; propuneri: Propunere[]; surse: { url: string; titlu: string }[]; created_at: string }
+interface Mesaj { id: string; chat_id: string; role: 'user' | 'assistant'; content: string; author_id: string | null; propuneri: Propunere[]; surse: { url: string; titlu: string }[]; created_at: string; model?: string | null; cost_usd?: number | null }
 
 interface Props {
   boardId: string
@@ -213,7 +213,7 @@ export default function ClientChat(p: Props) {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="text-[11px] text-gray-400">✨ Claude</div>
+                    <div className="text-[11px] text-gray-400">✨ Claude{m.model?.includes('opus') ? ' · 🔴 Opus' : ''}{m.cost_usd != null ? ` · cost ≈ ${m.cost_usd.toFixed(3)} $` : ''}</div>
                     <div className="text-sm text-gray-800 leading-relaxed"><Markdown text={m.content} /></div>
                     {m.surse?.length > 0 && (
                       <div className="text-xs text-gray-500 space-y-0.5">

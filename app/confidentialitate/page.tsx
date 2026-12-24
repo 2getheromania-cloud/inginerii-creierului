@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: 'Ce date personale prelucrează Inginerii Creierului, de ce, cu cine le împarte, cât le păstrează și ce drepturi ai.',
 }
 
-const ACTUALIZAT = '23 decembrie 2026'
+const ACTUALIZAT = '24 decembrie 2026'
 const EMAIL_DATE = 'microbiom@ingineriicreierului.ro'
 
 export default function Confidentialitate() {
@@ -76,6 +76,17 @@ export default function Confidentialitate() {
             serverele noastre, și o poți șterge oricând din aplicație. Temei: executarea contractului.
           </p>
           <p>
+            <strong>Asistentul echipei (Claude).</strong> Dacă ești în programul de 6 luni, echipa noastră poate folosi, în
+            zona de lucru internă a aplicației, un asistent bazat pe modelul Claude al firmei Anthropic. Când un membru al
+            echipei îi pune o întrebare despre tine, trimitem către Anthropic datele din dosarul tău de program: notele și
+            documentele echipei, analizele încărcate, chestionarele și rapoartele zilnice din ultimele 30 de zile. Asistentul
+            ajută echipa să rezume, să găsească informații și să pregătească documente. Nu ia decizii despre tine: tot ce
+            propune este verificat de un om din echipă, iar deciziile medicale rămân la medicul tău curant. Doar echipa are
+            acces la aceste conversații. Temei: consimțământul tău explicit pentru prelucrarea datelor despre sănătate în
+            program (art. 6 alin. 1 lit. a și art. 9 alin. 2 lit. a GDPR). Poți cere oricând să nu folosim asistentul pentru
+            dosarul tău, scriindu-ne la {mail}.
+          </p>
+          <p>
             <strong>Emailuri de informare.</strong> Dacă te-ai abonat la noutăți, îți trimitem emailuri despre programe, cărți
             și evenimente. Temei: consimțământul tău (lit. a). Te poți dezabona oricând, din linkul din fiecare email.
           </p>
@@ -98,7 +109,7 @@ export default function Confidentialitate() {
             <li><strong>Supabase</strong>: baza de date și conturile din aplicație;</li>
             <li><strong>Vercel</strong>: găzduirea site-ului;</li>
             <li><strong>Resend</strong>: trimiterea emailurilor de acces și a confirmărilor;</li>
-            <li><strong>Anthropic</strong>: analiza căutărilor din Cântarul suplimentelor. Datele trimise prin interfața lor de programare nu sunt folosite pentru antrenarea modelelor;</li>
+            <li><strong>Anthropic</strong>: analiza căutărilor din Cântarul suplimentelor și asistentul echipei pentru dosarele din programul de 6 luni. Datele trimise prin interfața lor de programare nu sunt folosite pentru antrenarea modelelor;</li>
             <li><strong>Zoom</strong>: întâlnirile online din programe;</li>
             <li><strong>Meta</strong>: măsurarea reclamelor, doar cu acordul tău.</li>
           </ul>
@@ -123,6 +134,8 @@ export default function Confidentialitate() {
             <li>Lista de emailuri de informare: până te dezabonezi sau cel mult 2 ani de la ultima interacțiune;</li>
             <li>Textele și pozele din căutările Cântarului: nu le păstrăm după ce scorul e calculat. Anthropic le poate păstra
               pentru o perioadă scurtă, conform politicii lor, pentru siguranță și prevenirea abuzurilor;</li>
+            <li>Conversațiile echipei cu asistentul despre dosarul tău: la fel ca datele despre sănătate, cel mult 36 de luni.
+              Anthropic le poate păstra pentru o perioadă scurtă, conform politicii lor;</li>
             <li>Jurnalele tehnice ale serverului: câteva zile.</li>
           </ul>
 
