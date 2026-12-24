@@ -185,11 +185,14 @@ export async function POST(req: Request) {
   if (!eu || eu.role !== 'admin') return NextResponse.json({ error: 'doar adminii' }, { status: 403 })
   if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: 'Asistentul nu e configurat (lipsește cheia API).' }, { status: 503 })
 
-  let body: { listId?: string; chatId?: string | null; text?: string; cardId?: string | null }
+  let body: { listId?: string; chatId?: string | null; text?: string; cardId?: string | null; adanc?: boolean }
   try { body = await req.json() } catch { return NextResponse.json({ error: 'cerere invalidă' }, { status: 400 }) }
   const listId = typeof body.listId === 'string' ? body.listId : ''
   const text = typeof body.text === 'string' ? body.text.trim().slice(0, 8000) : ''
   const focus = typeof body.cardId === 'string' ? body.cardId : null
+  // „Analiză aprofundată”: Opus, pentru cazurile grele (costă cam de două ori cât Sonnet)
+  const adanc = body.adanc === true
+  const model = adanc ? (process.env.TABLA_MODEL_ADANC || 'claude-opus-5-5') : (process.env.TABLA_MODEL || 'claude-sonnet-5-5')
   if (!listId || !text) return NextResponse.json({ error: 'lipsește întrebarea' }, { status: 400 })
 
   const ctx = await construiesteContext(sb, listId, focus)
@@ -207,7 +210,7 @@ export async function POST(req: Request) {
     chatId = nou.id
   }
   const { data: istoric } = await sb.from('tabla_chat_messages').select('role, content, author_id').eq('chat_id', chatId).order('created_at', { ascending: false }).limit(30)
-  await sb.from('tabla_chat_messages').insert({ chat_id: chatId, role: 'user', content: text, author_id: user.id })
+  await sb.from('tabla_chat_messages').insert({ chat_id: chatId, role: 'user', content: text, author_id: user.id, surse: adanc ? [{ url: '', titlu: 'adanc' }] : [] })
 
   const autor = (id: string | null) => id === user.id ? (eu.name || eu.email.split('@')[0]) : 'un coleg'
   const messages: Anthropic.MessageParam[] = []
@@ -232,8 +235,8 @@ export async function POST(req: Request) {
       const ramas = TERMEN_MS - (Date.now() - pornit)
       if (ramas < 15_000) { texte.push('(M-am oprit aici ca să nu depășesc timpul. Întrebați din nou ca să continui.)'); break }
       const res = await client.messages.create({
-        model: process.env.TABLA_MODEL || 'claude-sonnet-5-5',
-        max_tokens: 12000,
+        model,
+        max_tokens: adanc ? 16000 : 12000,
         system: [
           { type: 'text', text: SISTEM },
           { type: 'text', text: `DATELE CLIENTULUI DIN TABLA:\n\n${ctx.context}`, cache_control: { type: 'ephemeral' } },

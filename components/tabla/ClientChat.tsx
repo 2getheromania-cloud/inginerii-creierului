@@ -118,16 +118,16 @@ export default function ClientChat(p: Props) {
     return () => { supabase.removeChannel(ch) }
   }, [supabase, chatId, incarcaMesaje])
 
-  async function trimite(intrebare?: string) {
+  async function trimite(intrebare?: string, adanc = false) {
     const q = (intrebare ?? text).trim()
     if (!q || lucreaza) return
     setText(''); setEroare(''); setLucreaza(true)
-    const temp: Mesaj = { id: `tmp-${Date.now()}`, chat_id: chatId ?? '', role: 'user', content: q, author_id: p.userId, propuneri: [], surse: [], created_at: new Date().toISOString() }
+    const temp: Mesaj = { id: `tmp-${Date.now()}`, chat_id: chatId ?? '', role: 'user', content: q, author_id: p.userId, propuneri: [], surse: adanc ? [{ url: '', titlu: 'adanc' }] : [], created_at: new Date().toISOString() }
     setMesaje(prev => [...prev, temp])
     try {
       const r = await fetch('/api/tabla/chat', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ listId: p.lista.id, chatId, text: q, cardId: focus }),
+        body: JSON.stringify({ listId: p.lista.id, chatId, text: q, cardId: focus, adanc }),
       })
       const d = await r.json().catch(() => ({}))
       if (d.chatId && d.chatId !== chatId) {
@@ -206,7 +206,9 @@ export default function ClientChat(p: Props) {
               <div key={m.id} className={m.role === 'user' ? 'flex justify-end' : ''}>
                 {m.role === 'user' ? (
                   <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-teal-700 text-white px-4 py-2.5 text-sm whitespace-pre-wrap">
-                    {m.author_id !== p.userId && <div className="text-[11px] text-teal-100 mb-0.5">{nume(m.author_id)}</div>}
+                    {(m.author_id !== p.userId || m.surse?.some(x => x.titlu === 'adanc')) && (
+                      <div className="text-[11px] text-teal-100 mb-0.5">{m.author_id !== p.userId ? nume(m.author_id) : ''}{m.surse?.some(x => x.titlu === 'adanc') ? `${m.author_id !== p.userId ? ' · ' : ''}🔴 analiză aprofundată (Opus)` : ''}</div>
+                    )}
                     {m.content}
                   </div>
                 ) : (
@@ -262,7 +264,7 @@ export default function ClientChat(p: Props) {
             {lucreaza && (
               <div className="text-sm text-gray-500 flex items-center gap-2">
                 <span className="inline-block w-2 h-2 rounded-full bg-teal-600 animate-pulse" />
-                Claude lucrează… Când citește analize sau caută pe internet poate dura 1–2 minute.
+                Claude lucrează… Când citește analize, caută pe internet sau face o analiză aprofundată poate dura 1–3 minute.
               </div>
             )}
             {eroare && <div className="text-sm text-red-700 bg-red-50 rounded-lg px-3 py-2">{eroare}</div>}
@@ -288,9 +290,12 @@ export default function ClientChat(p: Props) {
                 placeholder="Întrebați ceva despre acest client sau cereți un document… (Enter trimite, Shift+Enter rând nou)"
                 className="flex-1 resize-none rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:border-teal-600"
               />
-              <button onClick={() => trimite()} disabled={lucreaza || !text.trim()} className="rounded-xl bg-teal-700 text-white px-4 py-2.5 text-sm hover:bg-teal-800 disabled:opacity-40">Trimite</button>
+              <div className="flex flex-col gap-1.5">
+                <button onClick={() => trimite()} disabled={lucreaza || !text.trim()} className="rounded-xl bg-teal-700 text-white px-4 py-2 text-sm hover:bg-teal-800 disabled:opacity-40">Trimite</button>
+                <button onClick={() => trimite(undefined, true)} disabled={lucreaza || !text.trim()} title="Pentru cazuri grele: Claude Opus, mai atent la analize complicate. Costă cam de două ori mai mult și durează mai mult." className="rounded-xl bg-red-600 text-white px-3 py-1.5 text-xs hover:bg-red-700 disabled:opacity-40 whitespace-nowrap">🔴 Caz greu</button>
+              </div>
             </div>
-            <p className="text-[11px] text-gray-400">Claude poate greși. Deciziile medicale rămân la medicul curant; interpretările pentru client trec prin „Cere verificarea”.</p>
+            <p className="text-[11px] text-gray-400">🔴 Caz greu = analiză aprofundată cu Claude Opus (mai atentă, costă cam dublu). Claude poate greși. Deciziile medicale rămân la medicul curant; interpretările pentru client trec prin „Cere verificarea”.</p>
           </div>
         </div>
       </section>
