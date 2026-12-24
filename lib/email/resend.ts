@@ -64,7 +64,10 @@ export async function sendWeeklySummary(
   const sliderRows = Object.entries(avgSliders)
     .map(([k, v]) => {
       const label = SLIDER_LABELS_RO[k] ?? k
-      const color = v >= 7 ? '#16a34a' : v >= 5 ? '#d97706' : '#dc2626'
+      // La stres, un număr mic e bun
+      const bun = k === 'stres' ? v <= 4 : v >= 7
+      const mediu = k === 'stres' ? v <= 6 : v >= 5
+      const color = bun ? '#16a34a' : mediu ? '#d97706' : '#dc2626'
       return `<tr>
         <td style="padding:6px 8px;color:#374151">${label}</td>
         <td style="padding:6px 8px;font-weight:700;color:${color}">${v.toFixed(1)}/10</td>

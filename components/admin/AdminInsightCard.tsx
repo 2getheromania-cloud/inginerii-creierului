@@ -143,7 +143,10 @@ export default function AdminInsightCard({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {sliderAvgs.map(({ key, label, value }) => {
               const v = value!
-              const color = v >= 7 ? 'text-green-600' : v >= 5 ? 'text-yellow-600' : 'text-red-500'
+              // La stres, un număr mic e bun: 1–4 verde, 5–6 galben, 7–10 roșu
+              const bun = key === 'stres' ? v <= 4 : v >= 7
+              const mediu = key === 'stres' ? v <= 6 : v >= 5
+              const color = bun ? 'text-green-600' : mediu ? 'text-yellow-600' : 'text-red-500'
               return (
                 <div key={key} className="bg-gray-50 rounded-xl p-3 text-center">
                   <div className={`text-xl font-bold ${color}`}>{v.toFixed(1)}</div>
