@@ -161,7 +161,10 @@ export default function ClientChat(p: Props) {
       {/* conversațiile clientului */}
       <aside className={`${arataLista ? 'flex' : 'hidden'} md:flex flex-col w-full md:w-72 shrink-0 border-r border-gray-200 bg-white min-h-0`}>
         <div className="p-3 border-b border-gray-100 space-y-2">
-          <Link href={`/admin/tabla/${p.boardId}`} className="text-xs text-sky-700 hover:underline">← Înapoi la Tabla</Link>
+          <div className="flex items-center justify-between gap-2">
+            <Link href={`/admin/tabla/${p.boardId}`} className="text-xs text-sky-700 hover:underline">← Înapoi la Tabla</Link>
+            <Link href="/admin/tabla/ghid#asistent" className="text-xs text-teal-700 hover:underline">❓ Cum îl folosesc</Link>
+          </div>
           <div className="font-semibold text-gray-800 break-words">✨ {p.lista.name}</div>
           <button onClick={conversatieNoua} className="w-full rounded-lg bg-teal-700 text-white text-sm py-2 hover:bg-teal-800">+ Conversație nouă</button>
         </div>
@@ -191,6 +194,7 @@ export default function ClientChat(p: Props) {
                 <div className="rounded-xl bg-white border border-gray-200 p-4 text-sm text-gray-700 space-y-2">
                   <p className="font-semibold text-gray-900">Chatul de lucru pentru {p.lista.name}</p>
                   <p>Asistentul Virtual IC vede toate cardurile acestui client, comentariile, checklist-urile{p.lista.legat ? ', profilul din aplicație și rapoartele zilnice din ultimele 30 de zile' : ''}. Poate citi analizele atașate (PDF și poze), căuta pe internet și scrie documente.</p>
+                  <p><a href="/admin/tabla/ghid" className="text-teal-700 underline">Citiți ghidul echipei</a> înainte de prima folosire.</p>
                   <p className="text-gray-500">Nu adaugă nimic singur în Tabla: propune, iar dumneavoastră apăsați „Adaugă”. Conversațiile rămân salvate și le vede toată echipa.</p>
                   {!p.lista.legat && <p className="text-amber-700">Lista nu e legată de contul din aplicație al clientului (meniul ⋯ al listei → „Cursantul acestei liste”), deci asistentul nu vede rapoartele zilnice.</p>}
                 </div>

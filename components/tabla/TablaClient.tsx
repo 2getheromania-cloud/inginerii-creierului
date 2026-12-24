@@ -215,6 +215,7 @@ export default function TablaClient({ board, boards, cursanti, admini, userId }:
           title="Arată doar cardurile la care sunteți responsabil"
         >👤 Ale mele</button>
         <button onClick={() => arhiva ? setArhiva(null) : deschideArhiva()} className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 hover:bg-gray-50">🗄 Arhivă</button>
+        <a href="/admin/tabla/ghid" className="text-sm border border-teal-200 text-teal-800 rounded-lg px-3 py-1.5 hover:bg-teal-50 whitespace-nowrap">❓ Ghid</a>
       </div>
 
       {eroare && (
