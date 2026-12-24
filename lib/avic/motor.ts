@@ -424,6 +424,9 @@ export async function ruleaza(r: Rulare) {
   console.log('avic cost', r.model, JSON.stringify(tok), cost.toFixed(4))
   // din bibliotecă păstrăm doar documentele numite în răspuns sau în propuneri
   const tot = simplu([...texte, ...propuneri.map(p => p.text ?? '')].join('\n'))
-  const dinBiblioteca = Array.from(biblioteca.values()).filter(s => tot.includes(simplu(s.titlu.replace('Biblioteca IC: ', '')).slice(0, 40)))
+  const dinBiblioteca = Array.from(biblioteca.values()).filter(s => {
+    const t = simplu(s.titlu.replace('Biblioteca IC: ', '')).replace(/\.(pdf|docx?|txt)$/, '').replace(/[_-]+/g, ' ').trim()
+    return t.length >= 4 && tot.includes(t.slice(0, 25))
+  })
   return { texte, propuneri, surse: [...dinBiblioteca, ...surse], tok, cost: Number(cost.toFixed(4)), eroare }
 }
