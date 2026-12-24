@@ -261,6 +261,7 @@ export default function TablaClient({ board, boards, cursanti, admini, userId }:
                                 {l.name} <span className="text-gray-400 font-normal">· {carduri.length}</span>
                               </button>
                             )}
+                            <a href={`/admin/tabla/${board.id}/client/${l.id}`} title="Chatul de lucru cu Claude pentru acest client" className="px-1.5 rounded hover:bg-teal-100 text-teal-700 text-sm">✨</a>
                             <div className="relative">
                               <button onClick={() => setMeniuLista(meniuLista === l.id ? null : l.id)} className="px-1.5 rounded hover:bg-gray-200 text-gray-500">⋯</button>
                               {meniuLista === l.id && (
