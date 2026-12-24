@@ -252,7 +252,7 @@ export default function CardModal(p: Props) {
               </select>
             </p>
           </div>
-          <a href={`/admin/tabla/${p.boardId}/client/${card.list_id}?card=${card.id}`} title="Chatul de lucru cu Claude pentru acest client" className="shrink-0 self-start mt-1 text-xs rounded-lg border border-teal-200 text-teal-800 px-2.5 py-1.5 hover:bg-teal-50 whitespace-nowrap">✨ Întreabă Claude</a>
+          <a href={`/admin/tabla/${p.boardId}/client/${card.list_id}?card=${card.id}`} title="Chatul de lucru cu Asistentul Virtual IC pentru acest client" className="shrink-0 self-start mt-1 text-xs rounded-lg border border-teal-200 text-teal-800 px-2.5 py-1.5 hover:bg-teal-50 whitespace-nowrap">✨ Asistent Virtual IC</a>
           <button onClick={p.onClose} className="text-2xl leading-none text-gray-400 hover:text-gray-700 px-2">×</button>
         </div>
 

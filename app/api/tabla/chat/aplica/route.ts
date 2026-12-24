@@ -39,7 +39,7 @@ export async function POST(req: Request) {
   }
 
   if (pr.tip === 'comentariu' && pr.text) {
-    const { error } = await sb.from('tabla_comments').insert({ card_id: cardTinta, author_id: user.id, body: `${pr.text}\n\n_✨ Propus de Claude în chatul clientului._` })
+    const { error } = await sb.from('tabla_comments').insert({ card_id: cardTinta, author_id: user.id, body: `${pr.text}\n\n_✨ Propus de Asistentul Virtual IC._` })
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   } else if (pr.tip === 'checklist' && pr.elemente?.length) {
     const { data: ult } = await sb.from('tabla_checklist_items').select('position').eq('card_id', cardTinta).order('position', { ascending: false }).limit(1)
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
     const { data: ult } = await sb.from('tabla_cards').select('position').eq('list_id', chat.list_id).order('position', { ascending: false }).limit(1)
     const { data: nou, error } = await sb.from('tabla_cards').insert({
       list_id: chat.list_id, title: `📄 ${pr.titlu || 'Document'}`, created_by: user.id,
-      description: `${pr.text}\n\n_✨ Document creat de Claude în chatul clientului._`,
+      description: `${pr.text}\n\n_✨ Document creat de Asistentul Virtual IC._`,
       position: (ult?.[0]?.position ?? 0) + 1024,
     }).select('id').single()
     if (error || !nou) return NextResponse.json({ error: error?.message ?? 'cardul nu s-a creat' }, { status: 500 })

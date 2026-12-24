@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Markdown from './Markdown'
 
-// Chatul de lucru cu Claude pentru un client din Tabla.
-// Conversațiile se păstrează și le vede toată echipa; Claude propune, omul adaugă.
+// Chatul de lucru cu Asistentul Virtual IC (Claude, prin API) pentru un client din Tabla.
+// Conversațiile se păstrează și le vede toată echipa; asistentul propune, omul adaugă.
 
 interface Chat { id: string; title: string; created_by: string | null; updated_at: string }
 interface Propunere { tip: 'comentariu' | 'checklist' | 'document'; cardId?: string | null; text?: string; elemente?: string[]; titlu?: string; aplicat?: boolean }
@@ -137,7 +137,7 @@ export default function ClientChat(p: Props) {
       } else if (d.chatId) await incarcaMesaje(d.chatId)
       if (!r.ok) setEroare(d.error || 'Asistentul nu a putut răspunde.')
     } catch {
-      setEroare('Conexiunea s-a întrerupt. Răspunsul poate apărea totuși peste puțin timp, dacă Claude a terminat.')
+      setEroare('Conexiunea s-a întrerupt. Răspunsul poate apărea totuși peste puțin timp, dacă asistentul a terminat.')
     } finally {
       setLucreaza(false)
     }
@@ -190,9 +190,9 @@ export default function ClientChat(p: Props) {
               <div className="space-y-4">
                 <div className="rounded-xl bg-white border border-gray-200 p-4 text-sm text-gray-700 space-y-2">
                   <p className="font-semibold text-gray-900">Chatul de lucru pentru {p.lista.name}</p>
-                  <p>Claude vede toate cardurile acestui client, comentariile, checklist-urile{p.lista.legat ? ', profilul din aplicație și rapoartele zilnice din ultimele 30 de zile' : ''}. Poate citi analizele atașate (PDF și poze), căuta pe internet și scrie documente.</p>
+                  <p>Asistentul Virtual IC vede toate cardurile acestui client, comentariile, checklist-urile{p.lista.legat ? ', profilul din aplicație și rapoartele zilnice din ultimele 30 de zile' : ''}. Poate citi analizele atașate (PDF și poze), căuta pe internet și scrie documente.</p>
                   <p className="text-gray-500">Nu adaugă nimic singur în Tabla: propune, iar dumneavoastră apăsați „Adaugă”. Conversațiile rămân salvate și le vede toată echipa.</p>
-                  {!p.lista.legat && <p className="text-amber-700">Lista nu e legată de contul din aplicație al clientului (meniul ⋯ al listei → „Cursantul acestei liste”), deci Claude nu vede rapoartele zilnice.</p>}
+                  {!p.lista.legat && <p className="text-amber-700">Lista nu e legată de contul din aplicație al clientului (meniul ⋯ al listei → „Cursantul acestei liste”), deci asistentul nu vede rapoartele zilnice.</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {SUGESTII.map(s => (
@@ -207,13 +207,13 @@ export default function ClientChat(p: Props) {
                 {m.role === 'user' ? (
                   <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-teal-700 text-white px-4 py-2.5 text-sm whitespace-pre-wrap">
                     {(m.author_id !== p.userId || m.surse?.some(x => x.titlu === 'adanc')) && (
-                      <div className="text-[11px] text-teal-100 mb-0.5">{m.author_id !== p.userId ? nume(m.author_id) : ''}{m.surse?.some(x => x.titlu === 'adanc') ? `${m.author_id !== p.userId ? ' · ' : ''}🔴 analiză aprofundată (Opus)` : ''}</div>
+                      <div className="text-[11px] text-teal-100 mb-0.5">{m.author_id !== p.userId ? nume(m.author_id) : ''}{m.surse?.some(x => x.titlu === 'adanc') ? `${m.author_id !== p.userId ? ' · ' : ''}🔴 analiză aprofundată` : ''}</div>
                     )}
                     {m.content}
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="text-[11px] text-gray-400">✨ Claude{m.model?.includes('opus') ? ' · 🔴 Opus' : ''}{m.cost_usd != null ? ` · cost ≈ ${m.cost_usd.toFixed(3)} $` : ''}</div>
+                    <div className="text-[11px] text-gray-400">✨ Asistent Virtual IC{m.model?.includes('opus') ? ' · 🔴 analiză aprofundată' : ''}{m.cost_usd != null ? ` · cost ≈ ${m.cost_usd.toFixed(3)} $` : ''}</div>
                     <div className="text-sm text-gray-800 leading-relaxed"><Markdown text={m.content} /></div>
                     {m.surse?.length > 0 && (
                       <div className="text-xs text-gray-500 space-y-0.5">
@@ -264,7 +264,7 @@ export default function ClientChat(p: Props) {
             {lucreaza && (
               <div className="text-sm text-gray-500 flex items-center gap-2">
                 <span className="inline-block w-2 h-2 rounded-full bg-teal-600 animate-pulse" />
-                Claude lucrează… Când citește analize, caută pe internet sau face o analiză aprofundată poate dura 1–3 minute.
+                Asistentul Virtual IC lucrează… Când citește analize, caută pe internet sau face o analiză aprofundată poate dura 1–3 minute.
               </div>
             )}
             {eroare && <div className="text-sm text-red-700 bg-red-50 rounded-lg px-3 py-2">{eroare}</div>}
@@ -292,10 +292,10 @@ export default function ClientChat(p: Props) {
               />
               <div className="flex flex-col gap-1.5">
                 <button onClick={() => trimite()} disabled={lucreaza || !text.trim()} className="rounded-xl bg-teal-700 text-white px-4 py-2 text-sm hover:bg-teal-800 disabled:opacity-40">Trimite</button>
-                <button onClick={() => trimite(undefined, true)} disabled={lucreaza || !text.trim()} title="Pentru cazuri grele: Claude Opus, mai atent la analize complicate. Costă cam de două ori mai mult și durează mai mult." className="rounded-xl bg-red-600 text-white px-3 py-1.5 text-xs hover:bg-red-700 disabled:opacity-40 whitespace-nowrap">🔴 Caz greu</button>
+                <button onClick={() => trimite(undefined, true)} disabled={lucreaza || !text.trim()} title="Pentru cazuri grele: analiză aprofundată, mai atentă la analize complicate. Costă cam de două ori mai mult și durează mai mult." className="rounded-xl bg-red-600 text-white px-3 py-1.5 text-xs hover:bg-red-700 disabled:opacity-40 whitespace-nowrap">🔴 Caz greu</button>
               </div>
             </div>
-            <p className="text-[11px] text-gray-400">🔴 Caz greu = analiză aprofundată cu Claude Opus (mai atentă, costă cam dublu). Claude poate greși. Deciziile medicale rămân la medicul curant; interpretările pentru client trec prin „Cere verificarea”.</p>
+            <p className="text-[11px] text-gray-400">🔴 Caz greu = analiză aprofundată (mai atentă, costă cam dublu). Asistentul poate greși. Deciziile medicale rămân la medicul curant; interpretările pentru client trec prin „Cere verificarea”.</p>
           </div>
         </div>
       </section>

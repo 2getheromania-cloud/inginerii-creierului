@@ -76,8 +76,8 @@ export default function Confidentialitate() {
             serverele noastre, și o poți șterge oricând din aplicație. Temei: executarea contractului.
           </p>
           <p>
-            <strong>Asistentul echipei (Claude).</strong> Dacă ești în programul de 6 luni, echipa noastră poate folosi, în
-            zona de lucru internă a aplicației, un asistent bazat pe modelul Claude al firmei Anthropic. Când un membru al
+            <strong>Asistentul Virtual IC.</strong> Dacă ești în programul de 6 luni, echipa noastră poate folosi, în
+            zona de lucru internă a aplicației, Asistentul Virtual IC, un asistent bazat pe modelul Claude al firmei Anthropic. Când un membru al
             echipei îi pune o întrebare despre tine, trimitem către Anthropic datele din dosarul tău de program: notele și
             documentele echipei, analizele încărcate, chestionarele și rapoartele zilnice din ultimele 30 de zile. Asistentul
             ajută echipa să rezume, să găsească informații și să pregătească documente. Nu ia decizii despre tine: tot ce
@@ -109,7 +109,7 @@ export default function Confidentialitate() {
             <li><strong>Supabase</strong>: baza de date și conturile din aplicație;</li>
             <li><strong>Vercel</strong>: găzduirea site-ului;</li>
             <li><strong>Resend</strong>: trimiterea emailurilor de acces și a confirmărilor;</li>
-            <li><strong>Anthropic</strong>: analiza căutărilor din Cântarul suplimentelor și asistentul echipei pentru dosarele din programul de 6 luni. Datele trimise prin interfața lor de programare nu sunt folosite pentru antrenarea modelelor;</li>
+            <li><strong>Anthropic</strong>: analiza căutărilor din Cântarul suplimentelor și Asistentul Virtual IC pentru dosarele din programul de 6 luni. Datele trimise prin interfața lor de programare nu sunt folosite pentru antrenarea modelelor;</li>
             <li><strong>Zoom</strong>: întâlnirile online din programe;</li>
             <li><strong>Meta</strong>: măsurarea reclamelor, doar cu acordul tău.</li>
           </ul>
