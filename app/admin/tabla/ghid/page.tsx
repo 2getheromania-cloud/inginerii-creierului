@@ -98,19 +98,21 @@ export default async function GhidTabla() {
           <p><b>Vede</b>, la fiecare întrebare:</p>
           <ul className="list-disc pl-5 space-y-1">
             <li>toate cardurile clientului: descrieri, checklist-uri, comentarii și numele atașamentelor;</li>
-            <li>profilul clientului din aplicație și rapoartele zilnice din ultimele 30 de zile (energie, somn, stres, digestie, simptome, note), dacă lista e legată de contul clientului.</li>
+            <li>profilul clientului din aplicație și rapoartele zilnice din ultimele 30 de zile (energie, somn, stres, digestie, simptome, note);</li>
+            <li><b>tot ce a scris clientul în aplicație</b>: mesajele private cu oricine din echipă, mesajele lui din Comunitate și ce a completat în fișe (Cele 7 Etape);</li>
+            <li>documentele clientului din secțiunea Documente (analize, PFI), pe care le poate și citi, dacă sunt PDF sau poze.</li>
           </ul>
           <p className="rounded-lg bg-amber-50 border border-amber-100 px-3 py-2 text-amber-900">Dacă pagina asistentului spune că lista nu e legată de contul clientului: în Tabla, meniul <b>⋯</b> al listei → „Cursantul acestei liste” → alegeți clientul.</p>
           <p><b>Poate:</b></p>
           <ul className="list-disc pl-5 space-y-1">
             <li>să rezume situația, să găsească o informație într-un dosar lung, să compare perioade;</li>
             <li>să caute în <b>biblioteca IC</b>: protocoalele și ghidurile din Drive, listele de suplimente, rețetele, zilele de wellness, lecțiile și fișele, scripturile Cele 7 Etape și cartea „Corpul nu citește Facebook”. Ce scrie acolo e linia echipei;</li>
-            <li>să vadă mesajele clientului din aplicație (Mesaje);</li>
             <li>să citească analizele atașate (PDF și poze), când îi cereți;</li>
             <li>să caute pe internet studii și ghiduri, cu sursele afișate sub răspuns;</li>
             <li>să scrie documente întregi: PFI, plan pe lună, pregătirea ședinței, scrisoare pentru client, listă de analize.</li>
           </ul>
-          <p><b>Nu poate</b> citi fișiere Word sau Excel atașate (doar PDF și poze) și nu vede mesajele din chatul aplicației cu clientul.</p>
+          <p>Profilul, rapoartele, mesajele, fișele și documentele le vede doar dacă lista din Tabla e legată de contul clientului (vezi mai jos); în Mesaje le vede întotdeauna.</p>
+          <p><b>Nu poate</b> citi fișiere Word sau Excel (doar PDF și poze) și nu vede pozele trimise în chat, ci doar că a fost trimisă o poză.</p>
         </Sectiune>
 
         <Sectiune id="propuneri" nr={5} titlu="Propunerile: comentarii, checklist, documente">

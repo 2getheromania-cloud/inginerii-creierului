@@ -193,10 +193,10 @@ export default function ClientChat(p: Props) {
               <div className="space-y-4">
                 <div className="rounded-xl bg-white border border-gray-200 p-4 text-sm text-gray-700 space-y-2">
                   <p className="font-semibold text-gray-900">Chatul de lucru pentru {p.lista.name}</p>
-                  <p>Asistentul Virtual IC vede toate cardurile acestui client, comentariile, checklist-urile{p.lista.legat ? ', profilul din aplicație și rapoartele zilnice din ultimele 30 de zile' : ''}. Poate citi analizele atașate (PDF și poze), căuta pe internet și scrie documente.</p>
+                  <p>Asistentul Virtual IC vede toate cardurile acestui client, comentariile, checklist-urile{p.lista.legat ? ', profilul din aplicație, rapoartele zilnice din ultimele 30 de zile, mesajele clientului din aplicație (private și din Comunitate), fișele completate și documentele lui' : ''}. Poate citi analizele atașate (PDF și poze), căuta pe internet și scrie documente.</p>
                   <p><a href="/admin/tabla/ghid" className="text-teal-700 underline">Citiți ghidul echipei</a> înainte de prima folosire.</p>
                   <p className="text-gray-500">Nu adaugă nimic singur în Tabla: propune, iar dumneavoastră apăsați „Adaugă”. Conversațiile rămân salvate și le vede toată echipa.</p>
-                  {!p.lista.legat && <p className="text-amber-700">Lista nu e legată de contul din aplicație al clientului (meniul ⋯ al listei → „Cursantul acestei liste”), deci asistentul nu vede rapoartele zilnice.</p>}
+                  {!p.lista.legat && <p className="text-amber-700">Lista nu e legată de contul din aplicație al clientului (meniul ⋯ al listei → „Cursantul acestei liste”), deci asistentul nu vede rapoartele zilnice, mesajele și documentele clientului.</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {SUGESTII.map(s => (

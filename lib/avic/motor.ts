@@ -50,7 +50,7 @@ Programele IC: „Program Refacere Microbiom Intestinal” (6 luni, 24 de săpt�
 
 Cum lucrezi:
 - Răspunzi în română, concret, fără introduceri. Lungimea o dă întrebarea.
-- Datele clientului sunt mai jos. Te bazezi pe ele și spui clar ce nu apare în ele; nu ghicești.
+- Datele clientului sunt mai jos: dosarul din Tabla, profilul, rapoartele zilnice, mesajele lui din aplicație (private și din Comunitate), ce a completat în fișe și lista documentelor lui. Te bazezi pe ele și spui clar ce nu apare în ele; nu ghicești.
 
 Biblioteca IC (unealta cauta_in_biblioteca, apoi citeste_din_document pentru context):
 - Conține materialele programelor: protocoalele, ghidurile, listele de suplimente, rețetele, lecțiile, fișele, zilele de wellness, cartea „Corpul nu citește Facebook” (cu Filtrul IC) și deciziile echipei despre program.
@@ -121,7 +121,7 @@ const UNEALTA_RASPUNS: Anthropic.Tool = {
 export const UNELTE_TABLA: Anthropic.Tool[] = [
   {
     name: 'citeste_atasament',
-    description: 'Citește conținutul unui atașament de pe cardurile clientului (PDF sau poză), după id-ul din listă.',
+    description: 'Citește conținutul unui atașament de pe cardurile clientului sau al unui document din secțiunea Documente a clientului (PDF sau poză), după id-ul din listă.',
     input_schema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
   },
   {
@@ -196,17 +196,62 @@ async function citesteDocument(sb: SB, docId: string, deLa: number, cate: number
 
 // ─────────────────────────────── contextul clientului ───────────────────────────────
 
-/** Ultimele mesaje private dintre client și echipă, din Mesaje. */
-async function mesajeleClientului(sb: SB, profileId: string, limita = 40) {
-  const { data: conv } = await sb.from('conversations').select('id')
-    .or(`participant_a_id.eq.${profileId},participant_b_id.eq.${profileId},user_id.eq.${profileId}`)
-  const ids = (conv ?? []).map(c => c.id)
-  if (!ids.length) return ''
-  const { data: msg } = await sb.from('private_messages').select('sender_id, content, created_at')
-    .in('conversation_id', ids).order('created_at', { ascending: false }).limit(limita)
-  if (!msg?.length) return ''
-  return `## Mesajele din aplicație dintre client și echipă (ultimele ${msg.length}, cele mai vechi primele)\n` +
-    [...msg].reverse().map(m => `- ${String(m.created_at).slice(0, 16).replace('T', ' ')} ${m.sender_id === profileId ? 'CLIENTUL' : 'echipa'}: ${scurt(m.content, 1500)}`).join('\n')
+const ora = (iso: string) => String(iso).slice(0, 16).replace('T', ' ')
+
+/** Transformă răspunsurile dintr-o fișă (jsonb) în rânduri lizibile. */
+function textDinFisa(v: unknown, cheie = '', adanc = 0): string[] {
+  if (v == null || adanc > 6) return []
+  if (typeof v === 'string') return v.trim() ? [`${cheie ? cheie + ': ' : ''}${v.trim()}`] : []
+  if (typeof v === 'number' || typeof v === 'boolean') return [`${cheie ? cheie + ': ' : ''}${v}`]
+  if (Array.isArray(v)) return v.flatMap((x, i) => textDinFisa(x, cheie ? `${cheie} ${i + 1}` : String(i + 1), adanc + 1))
+  return Object.entries(v as Record<string, unknown>).flatMap(([k, x]) => textDinFisa(x, cheie ? `${cheie} › ${k}` : k, adanc + 1))
+}
+
+/**
+ * Tot ce a scris sau a încărcat clientul în aplicație, în afara rapoartelor zilnice:
+ * mesajele private cu echipa (toate conversațiile), mesajele lui din Comunitate,
+ * răspunsurile din fișe (Cele 7 Etape) și documentele lui (analize, PFI), care se pot citi.
+ * `faraConversatia` lasă deoparte conversația pe care ruta o trimite separat.
+ */
+async function activitateaClientului(sb: SB, profileId: string, faraConversatia: string | null = null) {
+  const [{ data: conv }, { data: grup }, { data: fise }, { data: docs }, { data: echipa }] = await Promise.all([
+    sb.from('conversations').select('id').or(`participant_a_id.eq.${profileId},participant_b_id.eq.${profileId},user_id.eq.${profileId}`),
+    sb.from('group_chat_messages').select('body, image_url, created_at').eq('sender_id', profileId).is('deleted_at', null).order('created_at', { ascending: false }).limit(40),
+    sb.from('resource_entries').select('data, updated_at, resources(title)').eq('user_id', profileId).order('updated_at', { ascending: false }).limit(30),
+    sb.from('documents').select('id, name, file_path, uploaded_by, kind, created_at').eq('user_id', profileId).order('created_at', { ascending: false }).limit(60),
+    sb.from('profiles').select('id, name, email').eq('role', 'admin'),
+  ])
+  const nume = (id: string) => { const p = (echipa ?? []).find(x => x.id === id); return p ? `echipa (${p.name || p.email.split('@')[0]})` : 'echipa' }
+  const parti: string[] = []
+
+  const ids = (conv ?? []).map(c => c.id).filter(id => id !== faraConversatia)
+  if (ids.length) {
+    const { data: msg } = await sb.from('private_messages').select('sender_id, content, created_at')
+      .in('conversation_id', ids).order('created_at', { ascending: false }).limit(60)
+    if (msg?.length) {
+      parti.push(`## Mesajele private din aplicație dintre client și echipă${faraConversatia ? ' (alte conversații decât cea de mai jos)' : ''} — ultimele ${msg.length}, cele mai vechi primele\n` +
+        [...msg].reverse().map(m => `- ${ora(m.created_at)} ${m.sender_id === profileId ? 'CLIENTUL' : nume(m.sender_id)}: ${scurt(m.content, 1500)}`).join('\n'))
+    }
+  }
+  if (grup?.length) {
+    parti.push(`## Mesajele clientului în Comunitate (chatul grupului) — ultimele ${grup.length}, cele mai vechi primele\n` +
+      [...grup].reverse().map(m => `- ${ora(m.created_at)}: ${scurt(m.body ?? '', 1200)}${m.image_url ? ' [a trimis o imagine]' : ''}`).join('\n'))
+  }
+  if (fise?.length) {
+    parti.push(`## Ce a completat clientul în fișe (Cele 7 Etape și alte programe)\n` + fise.map(f => {
+      const titlu = (f.resources as unknown as { title?: string } | null)?.title ?? 'Fișă'
+      const rand = textDinFisa(f.data).join('\n')
+      return `### ${titlu} (actualizată ${String(f.updated_at).slice(0, 10)})\n${scurt(rand, 3000) || '(goală)'}`
+    }).join('\n\n'))
+  }
+  const documente: Atasament[] = (docs ?? []).map(d => ({
+    id: d.id, card_id: 'documente', name: d.name, mime: null, storage_path: `documents:${d.file_path}`, url: null, created_at: d.created_at,
+  }))
+  if (documente.length) {
+    parti.push(`## Documentele clientului din aplicație (secțiunea Documente; le poți citi cu citeste_atasament, după id)\n` +
+      (docs ?? []).map(d => `- ${d.name}${d.kind === 'pfi' ? ' [PFI]' : ''} · ${String(d.created_at).slice(0, 10)} · ${d.uploaded_by === profileId ? 'încărcat de client' : 'încărcat de echipă'} · id ${d.id}`).join('\n'))
+  }
+  return { text: parti.join('\n\n'), documente }
 }
 
 async function profilSiRapoarte(sb: SB, profileId: string) {
@@ -234,7 +279,7 @@ async function profilSiRapoarte(sb: SB, profileId: string) {
 
 export interface Atasament { id: string; card_id: string; name: string; mime: string | null; storage_path: string | null; url: string | null; created_at: string }
 
-export async function construiesteContext(sb: SB, listId: string, focusCardId: string | null, faraMesaje = false) {
+export async function construiesteContext(sb: SB, listId: string, focusCardId: string | null, faraConversatia: string | null = null) {
   const { data: lista } = await sb.from('tabla_lists').select('id, name, profile_id').eq('id', listId).single()
   if (!lista) return null
   const { data: carduri } = await sb.from('tabla_cards')
@@ -253,10 +298,13 @@ export async function construiesteContext(sb: SB, listId: string, focusCardId: s
   }
 
   const parti: string[] = []
+  let documenteClient: Atasament[] = []
   parti.push(`AZI: ${new Date().toISOString().slice(0, 10)}. CLIENTUL (lista din Tabla): „${lista.name}”.`)
   if (lista.profile_id) {
     parti.push((await profilSiRapoarte(sb, lista.profile_id)).text)
-    if (!faraMesaje) { const m = await mesajeleClientului(sb, lista.profile_id); if (m) parti.push(m) }
+    const act = await activitateaClientului(sb, lista.profile_id, faraConversatia)
+    if (act.text) parti.push(act.text)
+    documenteClient = act.documente
   } else {
     parti.push('Lista nu e legată de un cont de cursant, deci nu există profil, rapoarte și mesaje din aplicație.')
   }
@@ -280,33 +328,35 @@ export async function construiesteContext(sb: SB, listId: string, focusCardId: s
 
   let context = parti.join('\n\n')
   if (context.length > MAX_CONTEXT) context = context.slice(0, MAX_CONTEXT) + '\n…(context tăiat; cele mai vechi carduri lipsesc)'
-  return { lista, context, atasamente: (atas ?? []) as Atasament[], carduri: new Set(ids) }
+  return { lista, context, atasamente: [...((atas ?? []) as Atasament[]), ...documenteClient], carduri: new Set(ids) }
 }
 
 /** Contextul pentru o ciornă din Mesaje: dosarul din Tabla, dacă există, altfel profilul și rapoartele. */
-export async function contextPentruClient(sb: SB, profileId: string) {
+export async function contextPentruClient(sb: SB, profileId: string, conversationId: string | null = null) {
   const { data: liste } = await sb.from('tabla_lists').select('id').eq('profile_id', profileId).eq('archived', false).limit(1)
   if (liste?.length) {
-    const ctx = await construiesteContext(sb, liste[0].id, null, true)
+    const ctx = await construiesteContext(sb, liste[0].id, null, conversationId)
     if (ctx) return ctx
   }
-  const { profil, text } = await profilSiRapoarte(sb, profileId)
+  const [{ profil, text }, act] = await Promise.all([profilSiRapoarte(sb, profileId), activitateaClientului(sb, profileId, conversationId)])
   return {
-    lista: null, atasamente: [] as Atasament[], carduri: new Set<string>(),
-    context: `AZI: ${new Date().toISOString().slice(0, 10)}. CLIENTUL: ${profil?.name ?? '—'} (nu are încă dosar în Tabla).\n\n${text}`,
+    lista: null, atasamente: act.documente, carduri: new Set<string>(),
+    context: `AZI: ${new Date().toISOString().slice(0, 10)}. CLIENTUL: ${profil?.name ?? '—'} (nu are încă dosar în Tabla).\n\n${text}${act.text ? '\n\n' + act.text : ''}`,
   }
 }
 
 async function citesteAtasament(sb: SB, id: string, permise: Atasament[]): Promise<Anthropic.ToolResultBlockParam['content']> {
   const a = permise.find(x => x.id === id)
-  if (!a) return 'Atașamentul nu există pe cardurile acestui client.'
+  if (!a) return 'Fișierul nu există printre atașamentele și documentele acestui client.'
   if (!a.storage_path) return `E un link, nu un fișier: ${a.url}. Dacă e o pagină publică, o poți citi cu web_fetch.`
   const mime = (a.mime || '').toLowerCase()
   const ePdf = mime === 'application/pdf' || /\.pdf$/i.test(a.name)
   const imagine = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'].find(t => t === mime) ||
     (/\.jpe?g$/i.test(a.name) ? 'image/jpeg' : /\.png$/i.test(a.name) ? 'image/png' : /\.webp$/i.test(a.name) ? 'image/webp' : null)
   if (!ePdf && !imagine) return `Nu pot citi acest tip de fișier (${a.name}). Pot citi PDF-uri și poze.`
-  const { data, error } = await sb.storage.from('tabla').download(a.storage_path)
+  // documentele din secțiunea Documente stau în bucket-ul „documents”; atașamentele din Tabla, în „tabla”
+  const [bucket, cale] = a.storage_path.startsWith('documents:') ? ['documents', a.storage_path.slice(10)] : ['tabla', a.storage_path]
+  const { data, error } = await sb.storage.from(bucket).download(cale)
   if (error || !data) return 'Fișierul nu a putut fi descărcat.'
   const buf = Buffer.from(await data.arrayBuffer())
   if (buf.length > MAX_FISIER) return `Fișierul e prea mare (${Math.round(buf.length / 1e6)} MB).`

@@ -40,7 +40,7 @@ export async function POST(req: Request) {
   if (!msg?.length) return NextResponse.json({ error: 'Conversația nu are încă mesaje.' }, { status: 400 })
   const conversatia = [...msg].reverse().map(m => `${String(m.created_at).slice(0, 16).replace('T', ' ')} ${m.sender_id === clientul.id ? 'CLIENTUL' : 'ECHIPA'}: ${scurt(m.content, 3000)}`).join('\n')
 
-  const ctx = await contextPentruClient(sb, clientul.id)
+  const ctx = await contextPentruClient(sb, clientul.id, conv.id)
   const adanc = body.adanc === true
   const model = alegeModel(adanc)
   const indicatii = typeof body.indicatii === 'string' && body.indicatii.trim() ? `\n\nIndicații de la ${eu.name || 'echipă'} pentru acest răspuns: ${body.indicatii.trim().slice(0, 2000)}` : ''
