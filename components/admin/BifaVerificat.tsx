@@ -21,6 +21,8 @@ export default function BifaVerificat({ cardId, userId }: { cardId: string; user
     }).eq('id', cardId)
     setLucreaza(false)
     if (error) return setEroare(error.message)
+    // anunță adminul care a cerut verificarea (email + push) și lasă răspunsul ca comentariu pe card
+    await fetch('/api/tabla/verificare/inchis', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cardId }) }).catch(() => {})
     router.refresh()
   }
 

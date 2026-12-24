@@ -115,6 +115,9 @@ export default function CardModal(p: Props) {
       reviewed_at: new Date().toISOString(),
     })
     setRaspunsVerif('')
+    // anunță adminul care a cerut verificarea (email + push) și lasă răspunsul ca comentariu pe card
+    await fetch('/api/tabla/verificare/inchis', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cardId: card.id }) }).catch(() => {})
+    p.onCountsChange()
   }
 
   async function retrageVerificare() {

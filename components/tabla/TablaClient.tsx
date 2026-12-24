@@ -186,6 +186,14 @@ export default function TablaClient({ board, boards, cursanti, admini, userId }:
   const cursantDupaId = useMemo(() => Object.fromEntries(cursanti.map(c => [c.id, c])), [cursanti])
   const adminDupaId = useMemo(() => Object.fromEntries(admini.map(c => [c.id, c])), [admini])
   const labelDupaId = useMemo(() => Object.fromEntries(labels.map(l => [l.id, l])), [labels])
+  // link direct la un card: /admin/tabla/<board>?card=<id> (din emailul „Verificat”)
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('card')
+    if (id && cards.some(c => c.id === id)) {
+      setCardDeschis(id)
+      window.history.replaceState(null, '', window.location.pathname)
+    }
+  }, [cards])
   const cardCurent = cards.find(c => c.id === cardDeschis) ?? null
 
   return (
