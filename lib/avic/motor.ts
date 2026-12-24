@@ -166,9 +166,9 @@ export function interogare(q: string): string | null {
 }
 
 // Clientul de service fără cookie-urile utilizatorului: funcția avic_cauta se poate rula doar ca service_role.
-let pur: ReturnType<typeof clientPur> | null = null
+let pur: SB | null = null
 function serviciuPur() {
-  if (!pur) pur = clientPur(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } })
+  if (!pur) pur = clientPur(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } }) as unknown as SB
   return pur
 }
 
