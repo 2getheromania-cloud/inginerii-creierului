@@ -10,6 +10,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getOrCreateProfile } from '@/lib/supabase/profile'
 import Navbar from '@/components/layout/Navbar'
+import BifaVerificat from '@/components/admin/BifaVerificat'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Verificări — Inginerii Creierului' }
@@ -87,6 +88,7 @@ export default async function VerificariPage() {
                     {r.review_note}
                   </p>
                 )}
+                <BifaVerificat cardId={r.id} userId={user.id} />
                 {r.tabla_lists?.board_id && (
                   <Link
                     href={`/admin/tabla/${r.tabla_lists.board_id}`}

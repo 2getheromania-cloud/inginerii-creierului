@@ -492,11 +492,11 @@ export default function CardModal(p: Props) {
                   value={raspunsVerif}
                   onChange={e => setRaspunsVerif(e.target.value)}
                   rows={3}
-                  placeholder="Răspunsul tău"
+                  placeholder="Răspunsul tău (opțional)"
                   className="w-full text-xs border border-amber-200 rounded px-2 py-1"
                 />
-                <button onClick={raspundeVerificare} className="w-full text-xs bg-emerald-600 text-white rounded px-2 py-1">
-                  Răspunde și închide
+                <button onClick={raspundeVerificare} className="w-full text-sm font-semibold bg-emerald-600 text-white rounded px-2 py-1.5 hover:bg-emerald-700">
+                  {raspunsVerif.trim() ? '✓ Răspunde și marchează verificat' : '✓ Am verificat'}
                 </button>
                 <button onClick={retrageVerificare} className="w-full text-xs text-amber-800 hover:underline">
                   Retrage cererea
