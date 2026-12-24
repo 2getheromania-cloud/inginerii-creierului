@@ -62,6 +62,7 @@ Biblioteca IC (unealta cauta_in_biblioteca, apoi citeste_din_document pentru con
 PFI-ul clientului (Planul Funcțional Individual):
 - E documentul de bază al clientului: recomandările personalizate, protocoalele, suplimentele, analizele de urmat și resursele alese pentru el. În date apare marcat „📌 PFI” (atașament pe card sau în Documente) sau ca descriere a unui card cu „PFI” în titlu.
 - Înainte de orice răspuns pentru client și de orice întrebare despre ce are de făcut, citește ÎNTÂI cel mai recent PFI (citeste_atasament). Pornește de la el: recomandările și resursele din PFI au prioritate, iar biblioteca și studiile le completează sau le explică.
+- PDF-urile (PFI, analize) le primești ca text extras. Pentru valori de analize pe care le citezi sau le interpretezi, verifică-le: dacă tabelul din text e amestecat sau o valoare, unitatea ori intervalul de referință nu e clar, recitește fișierul cu vizual: true înainte să scrii cifra.
 - Dacă recomandarea din PFI și ce întreabă clientul nu se potrivesc, sau PFI-ul pare depășit (analize noi, simptome noi), spui asta echipei în notă, nu schimbi singur planul.
 
 Cercetarea (web_search și web_fetch):
@@ -132,7 +133,14 @@ export const UNELTE_TABLA: Anthropic.Tool[] = [
   {
     name: 'citeste_atasament',
     description: 'Citește conținutul unui atașament de pe cardurile clientului sau al unui document din secțiunea Documente a clientului (PDF, Word .docx sau poză), după id-ul din listă. Folosește-l primul pentru PFI.',
-    input_schema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
+    input_schema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string' },
+        vizual: { type: 'boolean', description: 'true = PDF-ul original, cu paginile ca imagini. Implicit primești textul extras, mai ieftin. Cere vizual când textul unui tabel de analize pare amestecat, lipsesc valori sau contează un grafic ori o imagine.' },
+      },
+      required: ['id'],
+    },
   },
   {
     name: 'propune_comentariu',
@@ -355,13 +363,32 @@ export async function contextPentruClient(sb: SB, profileId: string, conversatio
   }
 }
 
-async function citesteAtasament(sb: SB, id: string, permise: Atasament[]): Promise<Anthropic.ToolResultBlockParam['content']> {
+const MIN_CARACTERE_PE_PAGINA = 150 // sub atât, PDF-ul e probabil scanat (poze cu text)
+
+/**
+ * Citește un atașament sau un document al clientului.
+ * PDF-urile și documentele Word se transformă în text o singură dată și textul se păstrează
+ * (tabelul avic_text_fisiere): la citirile următoare asistentul primește textul, de câteva ori
+ * mai ieftin decât PDF-ul întreg. PDF-urile scanate, pozele și cererile cu vizual: true
+ * merg ca înainte, cu PDF-ul sau imaginea originală, ca să nu se piardă nimic.
+ */
+async function citesteAtasament(sb: SB, id: string, permise: Atasament[], vizual = false): Promise<Anthropic.ToolResultBlockParam['content']> {
   const a = permise.find(x => x.id === id)
   if (!a) return 'Fișierul nu există printre atașamentele și documentele acestui client.'
   if (!a.storage_path) return `E un link, nu un fișier: ${a.url}. Dacă e o pagină publică, o poți citi cu web_fetch.`
   const mime = (a.mime || '').toLowerCase()
   // documentele din secțiunea Documente stau în bucket-ul „documents”; atașamentele din Tabla, în „tabla”
-  const [bucket, cale] = a.storage_path.startsWith('documents:') ? ['documents', a.storage_path.slice(10)] : ['tabla', a.storage_path]
+  const eDocument = a.storage_path.startsWith('documents:')
+  const [bucket, cale] = eDocument ? ['documents', a.storage_path.slice(10)] : ['tabla', a.storage_path]
+  const cheie = `${eDocument ? 'documents' : 'tabla'}:${a.id}`
+  const notaText = (pagini: number | null) => `Textul extras din „${a.name}”${pagini ? ` (${pagini} pagini)` : ''}. Dacă un tabel pare amestecat, lipsesc valori sau ai nevoie de imagini, cere același fișier cu vizual: true.\n\n`
+
+  // 1. textul deja extras
+  if (!vizual) {
+    const { data: t } = await sb.from('avic_text_fisiere').select('text, pagini, metoda').eq('cheie', cheie).maybeSingle()
+    if (t && (t.metoda === 'pdf-text' || t.metoda === 'docx') && t.text) return notaText(t.pagini) + t.text
+  }
+
   const { data, error } = await sb.storage.from(bucket).download(cale)
   if (error || !data) return 'Fișierul nu a putut fi descărcat.'
   const buf = Buffer.from(await data.arrayBuffer())
@@ -372,14 +399,36 @@ async function citesteAtasament(sb: SB, id: string, permise: Atasament[]): Promi
   const eDocx = !ePdf && (cap.startsWith('PK') && (/\.docx$/i.test(a.name) || mime.includes('wordprocessingml') || !/\.(xlsx|pptx|zip)$/i.test(a.name)))
   const imagine = cap.startsWith('\u00ff\u00d8') ? 'image/jpeg' : cap.startsWith('\u0089PNG') ? 'image/png' : cap === 'RIFF' ? 'image/webp' : cap.startsWith('GIF') ? 'image/gif'
     : ['image/jpeg', 'image/png', 'image/gif', 'image/webp'].find(t => t === mime) ?? null
-  if (ePdf) return [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: buf.toString('base64') }, title: a.name }]
+  const pdfOriginal = (): Anthropic.ToolResultBlockParam['content'] => [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: buf.toString('base64') }, title: a.name }]
+
+  if (ePdf) {
+    if (vizual) return pdfOriginal()
+    try {
+      const { extractText, getDocumentProxy } = await import('unpdf')
+      const pdf = await getDocumentProxy(new Uint8Array(buf))
+      const { totalPages, text } = await extractText(pdf, { mergePages: false })
+      const pagini = (text as string[]).map((t, i) => `— pagina ${i + 1} —\n${t.trim()}`)
+      const tot = pagini.join('\n\n')
+      const util = (text as string[]).join('').replace(/\s+/g, '').length
+      const scanat = util < MIN_CARACTERE_PE_PAGINA * Math.max(1, totalPages)
+      await sb.from('avic_text_fisiere').upsert({
+        cheie, nume: a.name, text: scanat ? '' : tot, pagini: totalPages, metoda: scanat ? 'scanat' : 'pdf-text', bytes: buf.length, extras_la: new Date().toISOString(),
+      })
+      if (!scanat) return notaText(totalPages) + tot
+    } catch (e) {
+      console.error('avic pdf-text', a.name, e)
+    }
+    return pdfOriginal()
+  }
   if (imagine) return [{ type: 'image', source: { type: 'base64', media_type: imagine as 'image/jpeg', data: buf.toString('base64') } }, { type: 'text', text: a.name }]
   if (eDocx) {
     try {
       const mammoth = await import('mammoth')
       const { value } = await mammoth.extractRawText({ buffer: buf })
-      const t = value.replace(/\n{3,}/g, '\n\n').trim()
-      return t ? `Conținutul documentului Word „${a.name}”:\n\n${t.slice(0, 120_000)}` : `Documentul Word „${a.name}” nu are text.`
+      const t = value.replace(/\n{3,}/g, '\n\n').trim().slice(0, 120_000)
+      if (!t) return `Documentul Word „${a.name}” nu are text.`
+      await sb.from('avic_text_fisiere').upsert({ cheie, nume: a.name, text: t, pagini: null, metoda: 'docx', bytes: buf.length, extras_la: new Date().toISOString() })
+      return notaText(null) + t
     } catch {
       return `Documentul „${a.name}” nu a putut fi citit ca Word.`
     }
@@ -488,7 +537,7 @@ export async function ruleaza(r: Rulare) {
         } else if (c.name === 'citeste_din_document') {
           rez = await citesteDocument(r.sb, String(inp.doc_id ?? ''), Number(inp.de_la) || 0, Number(inp.cate) || 4)
         } else if (c.name === 'citeste_atasament') {
-          rez = await citesteAtasament(r.sb, String(inp.id ?? ''), r.atasamente)
+          rez = await citesteAtasament(r.sb, String(inp.id ?? ''), r.atasamente, inp.vizual === true)
         } else if (c.name === 'propune_raspuns_client' && typeof inp.text === 'string') {
           propuneri.push({ tip: 'raspuns', text: inp.text.slice(0, 12000), deVerificat: inp.de_verificat === true, notaEchipa: typeof inp.nota_echipa === 'string' ? inp.nota_echipa.slice(0, 2000) : undefined })
         } else if (c.name === 'propune_comentariu' && typeof inp.text === 'string') {
