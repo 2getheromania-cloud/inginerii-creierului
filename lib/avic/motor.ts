@@ -404,6 +404,31 @@ export interface Rulare {
   pornit: number
 }
 
+/**
+ * Memoria temporară (cache) și pentru conversație: marchează ultimul bloc al ultimului mesaj,
+ * ca tot ce s-a trimis deja (inclusiv PDF-urile citite și rezultatele căutărilor) să fie citit
+ * la pasul următor din cache, la ~10% din preț, în loc să fie plătit din nou întreg.
+ * Conținutul trimis lui Claude rămâne identic, deci răspunsurile și căutările nu se schimbă.
+ * Ține un singur marcaj pe mesaje (plus cel din system): limita API-ului e 4.
+ */
+function marcheazaCache(messages: Anthropic.MessageParam[]) {
+  for (const m of messages) {
+    if (Array.isArray(m.content)) {
+      for (const b of m.content as unknown as Record<string, unknown>[]) delete b.cache_control
+    }
+  }
+  const ultim = messages[messages.length - 1]
+  if (!ultim) return
+  if (typeof ultim.content === 'string') {
+    if (!ultim.content) return
+    ultim.content = [{ type: 'text', text: ultim.content }]
+  }
+  const blocuri = ultim.content as unknown as Record<string, unknown>[]
+  const tinta = blocuri[blocuri.length - 1]
+  // blocurile goale sau de tip „thinking” nu pot purta marcajul
+  if (tinta && tinta.type !== 'thinking' && tinta.type !== 'redacted_thinking') tinta.cache_control = { type: 'ephemeral' }
+}
+
 export async function ruleaza(r: Rulare) {
   const propuneri: Propunere[] = []
   const surse: Sursa[] = []
@@ -424,6 +449,7 @@ export async function ruleaza(r: Rulare) {
     for (let pas = 0; pas < 14; pas++) {
       const ramas = TERMEN_MS - (Date.now() - r.pornit)
       if (ramas < 15_000) { texte.push('(M-am oprit aici ca să nu depășesc timpul. Întrebați din nou ca să continui.)'); break }
+      marcheazaCache(messages)
       const res = await client.messages.create({
         model: r.model,
         max_tokens: r.adanc ? 16000 : 12000,
