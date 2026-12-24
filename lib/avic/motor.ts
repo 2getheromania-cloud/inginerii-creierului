@@ -3,6 +3,7 @@
 // Rulează doar pe server, cu cheia de service; rutele verifică înainte că cel care întreabă e admin.
 
 import Anthropic from '@anthropic-ai/sdk'
+import { createClient as clientPur } from '@supabase/supabase-js'
 import { createServiceClient } from '@/lib/supabase/server'
 
 export type SB = ReturnType<typeof createServiceClient>
@@ -164,10 +165,17 @@ export function interogare(q: string): string | null {
   return cuv.map(w => (w.length > 6 ? w.slice(0, w.length - 2) : w) + ':*').join(' | ')
 }
 
-async function cautaBiblioteca(sb: SB, cuvinte: string, cate: number, folosite: Map<string, Sursa>) {
+// Clientul de service fără cookie-urile utilizatorului: funcția avic_cauta se poate rula doar ca service_role.
+let pur: ReturnType<typeof clientPur> | null = null
+function serviciuPur() {
+  if (!pur) pur = clientPur(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } })
+  return pur
+}
+
+async function cautaBiblioteca(_sb: SB, cuvinte: string, cate: number, folosite: Map<string, Sursa>) {
   const q = interogare(cuvinte)
   if (!q) return 'Căutarea are nevoie de cuvinte mai concrete.'
-  const { data, error } = await sb.rpc('avic_cauta', { q, n: Math.min(Math.max(cate || 8, 1), 15) })
+  const { data, error } = await serviciuPur().rpc('avic_cauta', { q, n: Math.min(Math.max(cate || 8, 1), 15) })
   if (error) return `Biblioteca nu a răspuns (${error.message}).`
   const rez = (data ?? []) as { doc_id: string; ord: number; titlu: string; categorie: string | null; url: string | null; text: string }[]
   if (!rez.length) return 'Niciun rezultat în bibliotecă pentru aceste cuvinte. Încearcă sinonime sau termeni mai simpli.'
