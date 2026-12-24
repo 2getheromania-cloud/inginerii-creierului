@@ -183,7 +183,7 @@ export default async function GhidTabla() {
             <li><b>„Contul API nu mai are credit”</b>: anunțați-l pe Alin; după reîncărcare, trimiteți din nou întrebarea.</li>
             <li><b>„Prea multe cereri deodată”</b>: așteptați un minut și trimiteți din nou.</li>
             <li><b>Conexiunea s-a întrerupt</b>: reîncărcați pagina după un minut; răspunsul apare adesea în conversație.</li>
-            <li><b>Spune că nu găsește o informație</b> care e pe un card: verificați că acel card nu e arhivat și că informația e scrisă în card, nu doar într-un fișier Word.</li>
+            <li><b>Spune că nu găsește o informație</b> care e pe un card: verificați că acel card nu e arhivat; dacă informația e doar într-un atașament, cereți-i să citească atașamentul respectiv.</li>
             <li><b>Nu vede rapoartele zilnice</b>: lista nu e legată de contul clientului (vezi punctul 4).</li>
           </ul>
         </Sectiune>
