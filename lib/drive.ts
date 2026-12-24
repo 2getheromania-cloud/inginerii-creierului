@@ -310,3 +310,8 @@ export function servedFileName(file: DriveFile): string {
     ? `${file.name}.pdf`
     : file.name
 }
+
+
+// Pentru importul bibliotecii Asistentului Virtual IC (doar rute de admin)
+export const driveGetRaw = driveGet
+export const driveJsonRaw = driveJson

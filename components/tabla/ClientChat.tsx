@@ -8,7 +8,7 @@ import Markdown from './Markdown'
 // Conversațiile se păstrează și le vede toată echipa; asistentul propune, omul adaugă.
 
 interface Chat { id: string; title: string; created_by: string | null; updated_at: string }
-interface Propunere { tip: 'comentariu' | 'checklist' | 'document'; cardId?: string | null; text?: string; elemente?: string[]; titlu?: string; aplicat?: boolean }
+interface Propunere { tip: 'comentariu' | 'checklist' | 'document' | 'raspuns'; cardId?: string | null; text?: string; elemente?: string[]; titlu?: string; aplicat?: boolean; deVerificat?: boolean; notaEchipa?: string }
 interface Mesaj { id: string; chat_id: string; role: 'user' | 'assistant'; content: string; author_id: string | null; propuneri: Propunere[]; surse: { url: string; titlu: string }[]; created_at: string; model?: string | null; cost_usd?: number | null }
 
 interface Props {
@@ -231,13 +231,17 @@ export default function ClientChat(p: Props) {
                       return (
                         <div key={i} className="rounded-xl border border-teal-200 bg-teal-50/60 p-3 space-y-2">
                           <div className="text-xs font-semibold text-teal-900">
-                            {pr.tip === 'comentariu' ? '💬 Comentariu propus' : pr.tip === 'checklist' ? '☑️ Checklist propus' : `📄 Document: ${pr.titlu}`}
+                            {pr.tip === 'raspuns' ? '✉️ Răspuns pentru client' : pr.tip === 'comentariu' ? '💬 Comentariu propus' : pr.tip === 'checklist' ? '☑️ Checklist propus' : `📄 Document: ${pr.titlu}`}
                           </div>
+                          {pr.tip === 'raspuns' && pr.deVerificat && <div className="text-xs rounded-lg bg-amber-100 text-amber-900 px-3 py-2">⚠️ <b>De verificat înainte de trimitere</b>{pr.notaEchipa ? `: ${pr.notaEchipa}` : ''}</div>}
+                          {pr.tip === 'raspuns' && !pr.deVerificat && pr.notaEchipa && <div className="text-xs text-gray-600"><b>Notă:</b> {pr.notaEchipa}</div>}
                           {pr.tip === 'checklist'
                             ? <ul className="text-sm text-gray-800 space-y-1">{pr.elemente?.map((e, j) => <li key={j}>☐ {e}</li>)}</ul>
                             : <div className={`text-sm text-gray-800 bg-white rounded-lg p-3 ${pr.tip === 'document' ? 'max-h-[28rem] overflow-y-auto' : ''}`}><Markdown text={pr.text ?? ''} /></div>}
                           <div className="flex flex-wrap items-center gap-2">
-                            {pr.aplicat ? (
+                            {pr.tip === 'raspuns' ? (
+                              <span className="text-xs text-gray-500">Copiați-l și trimiteți-l clientului din Mesaje (sau folosiți acolo „✨ Răspuns AVIC”).</span>
+                            ) : pr.aplicat ? (
                               <span className="text-xs text-teal-800">✓ Adăugat{pr.cardId ? ` pe „${titluCard(pr.cardId) || (pr.tip === 'document' ? pr.titlu : 'card')}”` : ''}</span>
                             ) : pr.tip === 'document' ? (
                               <button onClick={() => aplica(m, i)} className="text-xs rounded-lg bg-teal-700 text-white px-3 py-1.5 hover:bg-teal-800">Salvează ca card nou</button>

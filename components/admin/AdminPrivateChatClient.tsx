@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import AvicCiorna from '@/components/avic/AvicCiorna'
 import { createClient } from '@/lib/supabase/client'
 import { linkifyText, isImageUrl } from '@/lib/linkify'
 import type { PrivateMessage, ChatReaction } from '@/lib/types'
@@ -11,6 +12,8 @@ interface Props {
   conversationId: string
   currentUserId: string
   otherUserName?: string
+  /** butonul „Răspuns AVIC” — doar pentru admini, în conversațiile cu un client */
+  avic?: boolean
 }
 
 function groupReactions(reactions: ChatReaction[] = [], currentUserId: string) {
@@ -231,7 +234,7 @@ function MessageBubble({
   )
 }
 
-export default function AdminPrivateChatClient({ conversationId, currentUserId }: Props) {
+export default function AdminPrivateChatClient({ conversationId, currentUserId, avic }: Props) {
   const [messages, setMessages] = useState<PrivateMessage[]>([])
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
@@ -527,6 +530,8 @@ export default function AdminPrivateChatClient({ conversationId, currentUserId }
           <button onClick={() => setReplyTo(null)} className="text-gray-400 hover:text-gray-600 text-xl leading-none w-8 h-8 flex items-center justify-center flex-shrink-0">×</button>
         </div>
       )}
+
+      {avic && <AvicCiorna conversationId={conversationId} onCiorna={t => { setText(t); setTimeout(() => { autoResize(); textareaRef.current?.focus() }, 0) }} />}
 
       {/* Quick emojis + search */}
       <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/gif,image/webp,.pdf,.doc,.docx,.xlsx,application/pdf" className="hidden" onChange={handleImageUpload} />

@@ -104,8 +104,8 @@ export default async function AdminCursantPage({ params }: { params: { id: strin
         {/* ── Chat privat ── */}
         <div className="card">
           <h3 className="font-semibold mb-4">Chat privat cu {userName}</h3>
-          <div className="h-80 flex flex-col border border-gray-200 rounded-xl overflow-hidden">
-            <AdminPrivateChatClient conversationId={conversationId} currentUserId={user.id} />
+          <div className="h-[34rem] flex flex-col border border-gray-200 rounded-xl overflow-hidden">
+            <AdminPrivateChatClient conversationId={conversationId} currentUserId={user.id} avic />
           </div>
         </div>
 

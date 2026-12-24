@@ -260,6 +260,7 @@ export default function ConversatiiClient({ users, currentUserId, currentUserRol
             conversationId={conversationId}
             currentUserId={currentUserId}
             otherUserName={selected.name}
+            avic={selected.role === 'cursant'}
           />
         )}
 
