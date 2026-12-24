@@ -281,9 +281,11 @@ export async function POST(req: Request) {
       messages.push({ role: 'user', content: rezultate })
     }
   } catch (e) {
+    console.error('tabla/chat', e)
+    const detaliu = e instanceof Error ? e.message.slice(0, 300) : String(e)
     const mesaj = e instanceof Anthropic.APIError && e.status === 429
       ? 'Prea multe cereri deodată. Încercați din nou peste un minut.'
-      : 'Asistentul nu a putut răspunde acum. Încercați din nou.'
+      : `Asistentul nu a putut răspunde acum. Încercați din nou. (${detaliu})`
     if (!texte.length && !propuneri.length) {
       await sb.from('tabla_chat_messages').insert({ chat_id: chatId, role: 'assistant', content: `⚠️ ${mesaj}` })
       return NextResponse.json({ error: mesaj, chatId }, { status: 502 })
