@@ -283,7 +283,9 @@ export async function POST(req: Request) {
   } catch (e) {
     console.error('tabla/chat', e)
     const detaliu = e instanceof Error ? e.message.slice(0, 300) : String(e)
-    const mesaj = e instanceof Anthropic.APIError && e.status === 429
+    const mesaj = /credit balance/i.test(detaliu)
+      ? 'Contul API Anthropic al aplicației nu mai are credit. Administratorul îl reîncarcă din console.anthropic.com → Plans & Billing, apoi întrebarea se poate trimite din nou.'
+      : e instanceof Anthropic.APIError && e.status === 429
       ? 'Prea multe cereri deodată. Încercați din nou peste un minut.'
       : `Asistentul nu a putut răspunde acum. Încercați din nou. (${detaliu})`
     if (!texte.length && !propuneri.length) {
