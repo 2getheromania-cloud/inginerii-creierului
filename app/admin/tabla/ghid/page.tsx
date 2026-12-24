@@ -30,6 +30,7 @@ const CUPRINS = [
   ['asistent', 'Asistentul Virtual IC: cum îl deschideți'],
   ['ce-vede', 'Ce vede și ce poate face'],
   ['propuneri', 'Propunerile: comentarii, checklist, documente'],
+  ['mesaje', 'Răspunsuri pentru clienți, direct în Mesaje'],
   ['caz-greu', 'Butonul roșu „Caz greu”'],
   ['exemple', 'Întrebări care merg bine'],
   ['reguli', 'Reguli obligatorii'],
@@ -103,6 +104,8 @@ export default async function GhidTabla() {
           <p><b>Poate:</b></p>
           <ul className="list-disc pl-5 space-y-1">
             <li>să rezume situația, să găsească o informație într-un dosar lung, să compare perioade;</li>
+            <li>să caute în <b>biblioteca IC</b>: protocoalele și ghidurile din Drive, listele de suplimente, rețetele, zilele de wellness, lecțiile și fișele, scripturile Cele 7 Etape și cartea „Corpul nu citește Facebook”. Ce scrie acolo e linia echipei;</li>
+            <li>să vadă mesajele clientului din aplicație (Mesaje);</li>
             <li>să citească analizele atașate (PDF și poze), când îi cereți;</li>
             <li>să caute pe internet studii și ghiduri, cu sursele afișate sub răspuns;</li>
             <li>să scrie documente întregi: PFI, plan pe lună, pregătirea ședinței, scrisoare pentru client, listă de analize.</li>
@@ -120,13 +123,25 @@ export default async function GhidTabla() {
           <p>Ce adăugați devine al dumneavoastră: citiți tot înainte să apăsați. Dacă ceva nu e corect, cereți în chat corectura („scoate paragraful despre X”, „fă-l mai scurt”) sau adăugați și corectați direct pe card.</p>
         </Sectiune>
 
-        <Sectiune id="caz-greu" nr={6} titlu="Butonul roșu „Caz greu”">
+        <Sectiune id="mesaje" nr={6} titlu="Răspunsuri pentru clienți, direct în Mesaje">
+          <p>Când un client vă scrie o întrebare în aplicație, nu mai trebuie să căutați singuri răspunsul:</p>
+          <ol className="list-decimal pl-5 space-y-1.5">
+            <Pas>Deschideți conversația cu clientul în <b>Mesaje</b> (sau în fișa lui de cursant).</Pas>
+            <Pas>Apăsați <Buton>✨ Răspuns AVIC</Buton>, deasupra casetei de scris. Opțional, scrieți indicații („scurt”, „insistă pe somn”).</Pas>
+            <Pas>Apăsați <Buton>Pregătește răspunsul</Buton>. Asistentul citește conversația, dosarul clientului, biblioteca IC și studiile; durează 30 de secunde – 2 minute.</Pas>
+            <Pas>Ciorna apare în caseta de scris. <b>Citiți-o și editați-o</b>, apoi apăsați Trimite. Nimic nu pleacă singur.</Pas>
+          </ol>
+          <p className="rounded-lg bg-amber-50 border border-amber-100 px-3 py-2 text-amber-900">Dacă apare <b>⚠️ De verificat</b> (analize, medicamente, simptom nou), ciorna trece întâi pe la medicul echipei.</p>
+          <p>Același lucru îl puteți cere și în chatul din Tabla: „Clientul a întrebat … Scrie-i răspunsul.” Primiți „✉️ Răspuns pentru client”, pe care îl copiați în Mesaje.</p>
+        </Sectiune>
+
+        <Sectiune id="caz-greu" nr={7} titlu="Butonul roșu „Caz greu”">
           <p>Lângă <Buton>Trimite</Buton> este <Buton rosu>🔴 Caz greu</Buton>. Trimite întrebarea unui model mai atent, pentru analiză aprofundată. <b>Costă cam de două ori mai mult</b> și durează mai mult.</p>
           <p><b>Folosiți-l</b> pentru: istoric lung de analize, mai multe afecțiuni care se influențează, rezultate contradictorii, pregătirea unei decizii importante sau a unui PFI complex.</p>
           <p><b>Nu-l folosiți</b> pentru: rezumate, „ce s-a făcut săptămâna trecută”, texte scurte, reformulări.</p>
         </Sectiune>
 
-        <Sectiune id="exemple" nr={7} titlu="Întrebări care merg bine">
+        <Sectiune id="exemple" nr={8} titlu="Întrebări care merg bine">
           <p>Cu cât spuneți mai clar ce vreți și pentru ce, cu atât răspunsul e mai bun.</p>
           <ul className="space-y-2">
             <Exemplu>Rezumă situația clientului: ce s-a făcut, ce urmează, ce întârzie.</Exemplu>
@@ -139,7 +154,7 @@ export default async function GhidTabla() {
           </ul>
         </Sectiune>
 
-        <Sectiune id="reguli" nr={8} titlu="Reguli obligatorii">
+        <Sectiune id="reguli" nr={9} titlu="Reguli obligatorii">
           <ol className="list-decimal pl-5 space-y-1.5">
             <li><b>Asistentul poate greși.</b> Verificați cifrele și citatele înainte să le folosiți, mai ales valorile din analize.</li>
             <li><b>Nu diagnosticăm și nu schimbăm tratamente.</b> Deciziile medicale rămân la medicul curant al clientului.</li>
@@ -150,7 +165,7 @@ export default async function GhidTabla() {
           </ol>
         </Sectiune>
 
-        <Sectiune id="cost" nr={9} titlu="Cum folosim asistentul cu cap (cost)">
+        <Sectiune id="cost" nr={10} titlu="Cum folosim asistentul cu cap (cost)">
           <p>Fiecare răspuns costă bani și costul apare sub răspuns („cost ≈ 0,0xx $”).</p>
           <ul className="list-disc pl-5 space-y-1.5">
             <li><b>Prima întrebare dintr-o conversație e cea mai scumpă</b>, pentru că asistentul citește tot dosarul clientului.</li>
@@ -160,7 +175,7 @@ export default async function GhidTabla() {
           </ul>
         </Sectiune>
 
-        <Sectiune id="probleme" nr={10} titlu="Dacă ceva nu merge">
+        <Sectiune id="probleme" nr={11} titlu="Dacă ceva nu merge">
           <ul className="list-disc pl-5 space-y-1.5">
             <li><b>„Contul API nu mai are credit”</b>: anunțați-l pe Alin; după reîncărcare, trimiteți din nou întrebarea.</li>
             <li><b>„Prea multe cereri deodată”</b>: așteptați un minut și trimiteți din nou.</li>
