@@ -5,7 +5,8 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { REGULI_IC, alegeModel, contextPentruClient, ruleaza, scurt } from '@/lib/avic/motor'
+import { REGULI_IC, alegeModel, contextPentruClient, noteazaUtilizare, ruleaza, scurt } from '@/lib/avic/motor'
+import { esteProprietar } from '@/lib/avic/proprietar'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 180
@@ -50,11 +51,14 @@ export async function POST(req: Request) {
   }]
 
   const r = await ruleaza({ sb, model, adanc, sistem: SISTEM, context: ctx.context, messages, atasamente: ctx.atasamente, carduri: ctx.carduri, focus: null, cuTabla: false, pornit })
+  await noteazaUtilizare(sb, { userId: user.id, tip: 'mesaje', clientId: clientul.id, model, tokeni: r.tok, cost: r.cost })
   if (r.eroare && !r.propuneri.length) return NextResponse.json({ error: r.eroare }, { status: 502 })
   const p = r.propuneri.find(x => x.tip === 'raspuns')
   if (!p?.text) return NextResponse.json({ error: 'Asistentul nu a propus un răspuns. Încercați din nou sau adăugați indicații.', explicatie: r.texte.join('\n\n') }, { status: 502 })
   return NextResponse.json({
     ciorna: p.text, deVerificat: !!p.deVerificat, notaEchipa: p.notaEchipa ?? null,
-    explicatie: r.texte.join('\n\n'), surse: r.surse, cost: r.cost, model,
+    explicatie: r.texte.join('\n\n'), surse: r.surse, model,
+    // costul îl vede doar proprietarul contului
+    cost: esteProprietar(eu.email) ? r.cost : null,
   })
 }

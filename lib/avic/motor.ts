@@ -450,6 +450,8 @@ export interface Rulare {
   focus: string | null
   /** true în Tabla: propuneri de comentarii, checklist, documente */
   cuTabla: boolean
+  /** în Cercetare: poate crea documente, fără uneltele legate de carduri */
+  cuDocumente?: boolean
   pornit: number
 }
 
@@ -490,7 +492,7 @@ export async function ruleaza(r: Rulare) {
     { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: r.adanc ? 8 : 5, max_content_tokens: 15000 } as unknown as Anthropic.Tool,
     ...UNELTE_BIBLIOTECA,
     UNEALTA_RASPUNS,
-    ...(r.cuTabla ? UNELTE_TABLA : [UNELTE_TABLA[0]]),
+    ...(r.cuTabla ? UNELTE_TABLA : r.cuDocumente ? UNELTE_TABLA.filter(u => u.name === 'creeaza_document') : [UNELTE_TABLA[0]]),
   ]
   const messages = r.messages
 
@@ -576,4 +578,11 @@ export async function ruleaza(r: Rulare) {
     return t.length >= 4 && tot.includes(t.slice(0, 25))
   })
   return { texte, propuneri, surse: [...dinBiblioteca, ...surse], tok, cost: Number(cost.toFixed(4)), eroare }
+}
+
+/** Jurnalul de cost pentru ce nu se salvează în chatul din Tabla (ciornele din Mesaje, Cercetare). */
+export async function noteazaUtilizare(sb: SB, u: { userId: string; tip: 'mesaje' | 'cercetare'; clientId?: string | null; model: string; tokeni: unknown; cost: number }) {
+  try {
+    await sb.from('avic_utilizare').insert({ user_id: u.userId, tip: u.tip, client_id: u.clientId ?? null, model: u.model, tokeni: u.tokeni, cost_usd: u.cost })
+  } catch (e) { console.error('avic utilizare', e) }
 }

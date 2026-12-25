@@ -27,6 +27,7 @@ const ADMIN_NAV = [
   { href: '/admin',              label: 'Cursanți' },
   { href: '/admin/tabla',        label: 'Tabla' },
   { href: '/admin/verificari',   label: 'Verificări' },
+  { href: '/admin/cercetare',    label: 'Cercetare' },
   { href: '/admin/traseu',       label: 'Traseu' },
   { href: '/admin/plan-actiune', label: 'Plan acțiune' },
   { href: '/curs',               label: 'Cursul' },
@@ -48,7 +49,7 @@ const ADMIN_NAV = [
 // un grup se deschide la clic, sub bară. Cheia e eticheta filei, pentru că
 // unele apar sau dispar în funcție de cont (Cartea, Somnul, Atelierul).
 const GRUPURI: { titlu: string; file: string[] }[] = [
-  { titlu: 'Clienți',      file: ['Tabla', 'Verificări', 'Traseu', 'Plan acțiune'] },
+  { titlu: 'Clienți',      file: ['Tabla', 'Verificări', 'Cercetare', 'Traseu', 'Plan acțiune'] },
   { titlu: 'Program',      file: ['Cursul', 'Cele 7 Etape', 'Resetarea Somnului', 'Atelierul de luni', 'Cartea'] },
   { titlu: 'Comunicare',   file: ['Comunitate', 'Mesaje', 'Întâlniri'] },
   { titlu: 'Materiale',    file: ['Bibliotecă', 'Documente', 'Resurse'] },

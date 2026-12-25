@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getOrCreateProfile } from '@/lib/supabase/profile'
 import Navbar from '@/components/layout/Navbar'
 import ClientChat from '@/components/tabla/ClientChat'
+import { esteProprietar } from '@/lib/avic/proprietar'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Chat client — Tabla' }
@@ -37,6 +38,7 @@ export default async function ChatClientPage({ params, searchParams }: { params:
         userId={user.id}
         cardInitial={sp.card ?? null}
         chatInitial={sp.chat ?? null}
+        aratCost={esteProprietar(user.email)}
       />
     </div>
   )

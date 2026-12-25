@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getOrCreateProfile } from '@/lib/supabase/profile'
 import Navbar from '@/components/layout/Navbar'
 import TablaClient from '@/components/tabla/TablaClient'
+import { esteProprietar } from '@/lib/avic/proprietar'
 import type { TBoard, Persoana } from '@/components/tabla/types'
 
 export const dynamic = 'force-dynamic'
@@ -36,6 +37,7 @@ export default async function TablaPage({ params }: { params: { id: string } }) 
         cursanti={cursanti}
         admini={admini}
         userId={user.id}
+        aratCost={esteProprietar(user.email)}
       />
     </div>
   )

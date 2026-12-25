@@ -34,7 +34,8 @@ const CUPRINS = [
   ['caz-greu', 'Butonul roșu „Caz greu”'],
   ['exemple', 'Întrebări care merg bine'],
   ['reguli', 'Reguli obligatorii'],
-  ['cost', 'Cum folosim asistentul cu cap (cost)'],
+  ['cercetare', 'Cercetare: întrebări fără un client anume'],
+  ['cost', 'Cum folosim asistentul cu cap'],
   ['probleme', 'Dacă ceva nu merge'],
 ] as const
 
@@ -139,7 +140,7 @@ export default async function GhidTabla() {
         </Sectiune>
 
         <Sectiune id="caz-greu" nr={7} titlu="Butonul roșu „Caz greu”">
-          <p>Lângă <Buton>Trimite</Buton> este <Buton rosu>🔴 Caz greu</Buton>. Trimite întrebarea unui model mai atent, pentru analiză aprofundată. <b>Costă cam de două ori mai mult</b> și durează mai mult.</p>
+          <p>Lângă <Buton>Trimite</Buton> este <Buton rosu>🔴 Caz greu</Buton>. Trimite întrebarea unui model mai atent, pentru analiză aprofundată. Durează mai mult și e mai scump, de aceea îl păstrăm pentru cazurile care chiar îl cer.</p>
           <p><b>Folosiți-l</b> pentru: istoric lung de analize, mai multe afecțiuni care se influențează, rezultate contradictorii, pregătirea unei decizii importante sau a unui PFI complex.</p>
           <p><b>Nu-l folosiți</b> pentru: rezumate, „ce s-a făcut săptămâna trecută”, texte scurte, reformulări.</p>
         </Sectiune>
@@ -168,17 +169,26 @@ export default async function GhidTabla() {
           </ol>
         </Sectiune>
 
-        <Sectiune id="cost" nr={10} titlu="Cum folosim asistentul cu cap (cost)">
-          <p>Fiecare răspuns costă bani și costul apare sub răspuns („cost ≈ 0,0xx $”).</p>
+        <Sectiune id="cercetare" nr={10} titlu="Cercetare: întrebări fără un client anume">
+          <p>Pentru întrebări generale, de studiu (ce spun studiile despre o substanță, o dietă, o analiză; ce spune linia IC; o fișă sau un material pentru clienți) folosiți pagina <Buton>🔬 Cercetare</Buton>, din meniul Clienți → Cercetare.</p>
           <ul className="list-disc pl-5 space-y-1.5">
-            <li><b>Prima întrebare dintr-o conversație e cea mai scumpă</b>, pentru că asistentul citește tot dosarul clientului.</li>
-            <li><b>Întrebările următoare din aceeași conversație</b>, puse la câteva minute una de alta, costă mult mai puțin. Puneți mai multe întrebări într-o conversație, în loc să deschideți câte una nouă pentru fiecare.</li>
-            <li>Butonul roșu costă cam dublu: doar pentru cazuri grele.</li>
-            <li>Citirea mai multor PDF-uri și căutările pe internet măresc costul. Cereți-le când chiar vă trebuie.</li>
+            <li>Asistentul caută în biblioteca IC și în studii, cu surse, și dă verdictul după Filtrul dovezilor IC. Răspunde ca unui profesionist: cu design, număr de participanți și mărimea efectului.</li>
+            <li>Poate scrie documente întregi (ghid, fișă, rezumat de studii), pe care le descărcați în Word.</li>
+            <li>Nu vede dosarul niciunui client. Pentru un client anume rămâne chatul din Tabla (✨ lângă numele lui).</li>
+            <li>Conversațiile de aici sunt ale dumneavoastră: le găsiți în stânga și le puteți continua oricând.</li>
           </ul>
         </Sectiune>
 
-        <Sectiune id="probleme" nr={11} titlu="Dacă ceva nu merge">
+        <Sectiune id="cost" nr={11} titlu="Cum folosim asistentul cu cap">
+          <p>Asistentul se plătește la fiecare întrebare, după cât citește și cât scrie. Câteva obiceiuri îl țin eficient, fără să pierdeți nimic din calitate:</p>
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li><b>Puneți mai multe întrebări în aceeași conversație</b>, în loc să deschideți câte una nouă pentru fiecare: asistentul nu mai recitește tot dosarul de la zero.</li>
+            <li>Pentru întrebări generale, fără un client anume, folosiți <b>Cercetare</b>: nu încarcă dosarul nimănui.</li>
+            <li>Butonul roșu doar pentru cazurile grele.</li>
+          </ul>
+        </Sectiune>
+
+        <Sectiune id="probleme" nr={12} titlu="Dacă ceva nu merge">
           <ul className="list-disc pl-5 space-y-1.5">
             <li><b>„Contul API nu mai are credit”</b>: anunțați-l pe Alin; după reîncărcare, trimiteți din nou întrebarea.</li>
             <li><b>„Prea multe cereri deodată”</b>: așteptați un minut și trimiteți din nou.</li>

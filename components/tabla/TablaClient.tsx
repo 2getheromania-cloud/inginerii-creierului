@@ -15,11 +15,13 @@ interface Props {
   cursanti: Persoana[]
   admini: Persoana[]
   userId: string
+  /** doar proprietarul contului vede linkul spre costurile asistentului */
+  aratCost?: boolean
 }
 
 interface Numaratori { atas: number; coment: number; check: number; checkGata: number }
 
-export default function TablaClient({ board, boards, cursanti, admini, userId }: Props) {
+export default function TablaClient({ board, boards, cursanti, admini, userId, aratCost }: Props) {
   const supabase = useMemo(() => createClient(), [])
   const [lists, setLists] = useState<TList[]>([])
   const [cards, setCards] = useState<TCard[]>([])
@@ -224,6 +226,7 @@ export default function TablaClient({ board, boards, cursanti, admini, userId }:
         >👤 Ale mele</button>
         <button onClick={() => arhiva ? setArhiva(null) : deschideArhiva()} className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 hover:bg-gray-50">🗄 Arhivă</button>
         <a href="/admin/tabla/ghid" className="text-sm border border-teal-200 text-teal-800 rounded-lg px-3 py-1.5 hover:bg-teal-50 whitespace-nowrap">❓ Ghid</a>
+        {aratCost && <a href="/admin/avic-costuri" className="text-sm border border-gray-200 text-gray-700 rounded-lg px-3 py-1.5 hover:bg-gray-50 whitespace-nowrap">💲 Costuri AVIC</a>}
       </div>
 
       {eroare && (

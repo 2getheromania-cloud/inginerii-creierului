@@ -20,6 +20,8 @@ interface Props {
   userId: string
   cardInitial: string | null
   chatInitial: string | null
+  /** costul răspunsurilor îl vede doar proprietarul contului */
+  aratCost?: boolean
 }
 
 const SUGESTII = [
@@ -71,7 +73,7 @@ function mdLaHtml(md: string) {
   inchide()
   return out.join('\n')
 }
-function descarcaWord(titlu: string, md: string) {
+export function descarcaWord(titlu: string, md: string) {
   const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(titlu)}</title>
 <style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4}h1{font-size:18pt;color:#0f5f73}h2{font-size:14pt;color:#0f5f73}h3{font-size:12pt}th{background:#eef6f8}</style></head><body>${mdLaHtml(md)}</body></html>`
   const blob = new Blob(['\ufeff', html], { type: 'application/msword' })
@@ -217,7 +219,7 @@ export default function ClientChat(p: Props) {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="text-[11px] text-gray-400">✨ Asistent Virtual IC{m.model?.includes('opus') ? ' · 🔴 analiză aprofundată' : ''}{m.cost_usd != null ? ` · cost ≈ ${m.cost_usd.toFixed(3)} $` : ''}</div>
+                    <div className="text-[11px] text-gray-400">✨ Asistent Virtual IC{m.model?.includes('opus') ? ' · 🔴 analiză aprofundată' : ''}{p.aratCost && m.cost_usd != null ? ` · cost ≈ ${Number(m.cost_usd).toFixed(3)} $` : ''}</div>
                     <div className="text-sm text-gray-800 leading-relaxed"><Markdown text={m.content} /></div>
                     {m.surse?.length > 0 && (
                       <div className="text-xs text-gray-500 space-y-0.5">
@@ -300,10 +302,10 @@ export default function ClientChat(p: Props) {
               />
               <div className="flex flex-col gap-1.5">
                 <button onClick={() => trimite()} disabled={lucreaza || !text.trim()} className="rounded-xl bg-teal-700 text-white px-4 py-2 text-sm hover:bg-teal-800 disabled:opacity-40">Trimite</button>
-                <button onClick={() => trimite(undefined, true)} disabled={lucreaza || !text.trim()} title="Pentru cazuri grele: analiză aprofundată, mai atentă la analize complicate. Costă cam de două ori mai mult și durează mai mult." className="rounded-xl bg-red-600 text-white px-3 py-1.5 text-xs hover:bg-red-700 disabled:opacity-40 whitespace-nowrap">🔴 Caz greu</button>
+                <button onClick={() => trimite(undefined, true)} disabled={lucreaza || !text.trim()} title="Pentru cazuri grele: analiză aprofundată, mai atentă. Durează mai mult." className="rounded-xl bg-red-600 text-white px-3 py-1.5 text-xs hover:bg-red-700 disabled:opacity-40 whitespace-nowrap">🔴 Caz greu</button>
               </div>
             </div>
-            <p className="text-[11px] text-gray-400">🔴 Caz greu = analiză aprofundată (mai atentă, costă cam dublu). Asistentul poate greși. Deciziile medicale rămân la medicul curant; interpretările pentru client trec prin „Cere verificarea”.</p>
+            <p className="text-[11px] text-gray-400">🔴 Caz greu = analiză aprofundată, pentru cazuri complicate. Asistentul poate greși. Deciziile medicale rămân la medicul curant; interpretările pentru client trec prin „Cere verificarea”.</p>
           </div>
         </div>
       </section>

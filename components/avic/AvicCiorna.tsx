@@ -11,7 +11,7 @@ interface Rezultat {
   notaEchipa: string | null
   explicatie: string
   surse: { url: string; titlu: string }[]
-  cost: number
+  cost: number | null
 }
 
 export default function AvicCiorna({ conversationId, onCiorna }: { conversationId: string; onCiorna: (t: string) => void }) {
@@ -62,7 +62,7 @@ export default function AvicCiorna({ conversationId, onCiorna }: { conversationI
             className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm bg-white" />
           <div className="flex gap-2">
             <button type="button" onClick={() => cere(false)} className="rounded-lg bg-teal-700 text-white px-3 py-1.5 hover:bg-teal-800">Pregătește răspunsul</button>
-            <button type="button" onClick={() => cere(true)} className="rounded-lg bg-red-600 text-white px-3 py-1.5 text-xs hover:bg-red-700" title="Analiză aprofundată: mai atentă, costă cam dublu">🔴 Caz greu</button>
+            <button type="button" onClick={() => cere(true)} className="rounded-lg bg-red-600 text-white px-3 py-1.5 text-xs hover:bg-red-700" title="Analiză aprofundată, pentru cazuri complicate">🔴 Caz greu</button>
           </div>
         </>
       )}
@@ -89,7 +89,7 @@ export default function AvicCiorna({ conversationId, onCiorna }: { conversationI
           <div className="flex items-center gap-3 text-xs text-gray-500">
             <button type="button" onClick={() => onCiorna(rez.ciorna)} className="text-teal-800 underline">Pune din nou ciorna în casetă</button>
             <button type="button" onClick={() => setRez(null)} className="text-teal-800 underline">Altă variantă</button>
-            <span className="ml-auto">cost ≈ {rez.cost.toFixed(3)} $</span>
+            {rez.cost != null && <span className="ml-auto">cost ≈ {rez.cost.toFixed(3)} $</span>}
           </div>
         </div>
       )}
