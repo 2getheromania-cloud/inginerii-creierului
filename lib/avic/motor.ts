@@ -485,6 +485,8 @@ export async function ruleaza(r: Rulare) {
   const surse: Sursa[] = []
   const biblioteca = new Map<string, Sursa>()
   const texte: string[] = []
+  // textul fiecărui pas; la final, din pașii intermediari păstrăm doar textele de conținut, nu notițele de lucru
+  const pePasi: string[][] = []
   const tok = { intrare: 0, iesire: 0, scrieCache: 0, citesteCache: 0, cautari: 0 }
   let eroare: string | null = null
   const unelte: Anthropic.Tool[] = [
@@ -518,9 +520,11 @@ export async function ruleaza(r: Rulare) {
       tok.scrieCache += u.cache_creation_input_tokens ?? 0
       tok.citesteCache += u.cache_read_input_tokens ?? 0
       tok.cautari += u.server_tool_use?.web_search_requests ?? 0
+      const pas: string[] = []
+      pePasi.push(pas)
       for (const b of res.content) {
         if (b.type === 'text') {
-          if (b.text.trim()) texte.push(b.text.trim())
+          if (b.text.trim()) pas.push(b.text.trim())
           const cit = (b as unknown as { citations?: { url?: string; title?: string }[] }).citations
           for (const c of cit ?? []) if (c.url && !surse.some(s => s.url === c.url)) surse.push({ url: c.url, titlu: c.title || c.url })
         }
@@ -568,6 +572,11 @@ export async function ruleaza(r: Rulare) {
       : `Asistentul nu a putut răspunde acum. Încercați din nou. (${detaliu})`
   }
 
+  // Notițele scurte dintre unelte („caut în bibliotecă…”, „rezultatul vine ca text…”) nu ajung în răspuns;
+  // textele lungi din pașii intermediari rămân, ca să nu se piardă un răspuns scris înaintea unei propuneri.
+  const finale = pePasi.length ? pePasi[pePasi.length - 1] : []
+  const intermediare = pePasi.slice(0, -1).flat().filter(t => t.length >= 300)
+  texte.unshift(...intermediare, ...finale)
   const pr = PRET[r.model.includes('opus') ? 'opus' : r.model.includes('haiku') ? 'haiku' : 'sonnet']
   const cost = (tok.intrare * pr.in + tok.iesire * pr.out + tok.scrieCache * pr.scrieCache + tok.citesteCache * pr.citesteCache) / 1e6 + tok.cautari * PRET_CAUTARE
   console.log('avic cost', r.model, JSON.stringify(tok), cost.toFixed(4))
